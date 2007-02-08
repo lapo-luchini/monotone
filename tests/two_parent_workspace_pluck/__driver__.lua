@@ -27,3 +27,6 @@ check(qgrep("quack quack", "pluckfile"))
 
 check(mtn("pluck", "-r", pluckrev), 0, false, false)
 check(qgrep("brawwk brawwk", "pluckfile"))
+
+remove("_MTN/log") -- or commit() will get a bogus failure
+commit()
