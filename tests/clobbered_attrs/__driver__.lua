@@ -39,4 +39,4 @@ check({"test", "!", "-x","bar"}, 0, false, false)
 -- this should not touch bar
 check(mtn("revert", "foo"), 0, false, false)
 check({"test", "!", "-x","foo"}, 0, false, false)
-xfail({"test", "!", "-x","bar"}, 0, false, false)
+check({"test", "!", "-x","bar"}, 0, false, false)
