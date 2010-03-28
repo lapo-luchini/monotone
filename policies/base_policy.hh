@@ -21,11 +21,13 @@ namespace policies {
   // The top-level policy, defined by command-line options and lua hooks.
   class base_policy : public policy
   {
+    options const & _opts;
+    lua_hooks & _lua;
     bool _empty;
-    void load(database & db, options const & opts, lua_hooks & lua);
   public:
-    base_policy(database & db, options const & opts, lua_hooks & lua);
+    base_policy(options const & opts, lua_hooks & lua);
     bool empty() const;
+    void reload();
     inline bool outdated() const { return false; }
 
     // Use lua hooks to write out the given policy.
