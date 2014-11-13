@@ -15,6 +15,11 @@ remove("testfile2")
 -- status should list all missing files before failing 
 -- if/when there are missing files
 
-check(mtn("status"), 1, false, true)
-check(qgrep("testfile1", "stderr"))
-check(qgrep("testfile2", "stderr"))
+check(mtn("status"), 0, true, true)
+check(qgrep("testfile1", "stdout"))
+check(qgrep("testfile2", "stdout"))
+
+-- Also ensure these missing files aren't listed again as patched (as
+-- they erroneously used to be at some point during development).
+check(not qgrep("patched  testfile1", "stdout"))
+check(not qgrep("patched  testfile2", "stdout"))
