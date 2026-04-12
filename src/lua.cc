@@ -117,8 +117,10 @@ Lua::check_stack(int count)
     {
 #ifdef LUAI_MAXCSTACK
       fail((FL("lua stack limit '%d' reached") % LUAI_MAXCSTACK).str());
-#else
+#elif LUAI_MAXSTACK
       fail((FL("lua stack limit '%d' reached") % LUAI_MAXSTACK).str());
+#else
+      fail((FL("lua stack limit reached")).str());
 #endif
       return false;
     }
