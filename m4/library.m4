@@ -200,7 +200,25 @@ AC_DEFUN([MTN_FIND_IDNA],
 ])
 
 AC_DEFUN([MTN_FIND_LUA],
-[MTN_CHECK_MODULE([lua], [5.1],
+[AC_REQUIRE([PKG_PROG_PKG_CONFIG])
+dnl Debian/Ubuntu install Lua with versioned package names (e.g. lua5.3).
+dnl Try them explicitly before the generic MTN_CHECK_MODULE search so that
+dnl the build works out of the box without extra configure parameters.
+if test x"${lua_CFLAGS+set}" != xset && test x"${lua_LIBS+set}" != xset; then
+  if test -n "$PKG_CONFIG"; then
+    for _mtn_lua_pkg in lua5.4 lua5.3 lua5.2 lua5.1; do
+      AC_MSG_CHECKING([for lua via ${_mtn_lua_pkg}])
+      if $PKG_CONFIG --exists "$_mtn_lua_pkg" 2>/dev/null; then
+        lua_CFLAGS=`$PKG_CONFIG --cflags "$_mtn_lua_pkg" 2>/dev/null`
+        lua_LIBS=`$PKG_CONFIG --libs "$_mtn_lua_pkg" 2>/dev/null`
+        AC_MSG_RESULT([yes])
+        break
+      fi
+      AC_MSG_RESULT([no])
+    done
+  fi
+fi
+MTN_CHECK_MODULE([lua], [5.1],
   [AC_LANG_PROGRAM(
     [#ifdef __cplusplus
      #include <lua.hpp>
