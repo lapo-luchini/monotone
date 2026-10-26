@@ -61,7 +61,7 @@ mtn --quiet --authors="$dir/authors.txt" --branches-file="$dir/branches.txt" \
   $git fast-import --import-marks=marks2.txt --export-marks=marks2.txt
 for r in $( $git remote ); do
   printf "${GREEN}Mirroring to: ${YELLOW}%s${RESET}\n" "$r"
-  if ! $git push --mirror "$r"; then
+  if ! $git push --prune "$r" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"; then
     printf "${RED}Error pushing to %s${RESET}\n" "$r"
   fi
 done
