@@ -35,10 +35,16 @@
 #endif
 
 
-// In Botan revision d8021f3e (back when it still used monotone) the name
-// of SHA-1 changed to SHA-160.
+// Botan 2.0 and newer expect the cipher first, followed by the digest. The
+// name of the latter must match the one Botan uses for the OID of its HMAC,
+// which changed from SHA-160 to SHA-1 with Botan 3.
+#if BOTAN_VERSION_CODE >= BOTAN_VERSION_CODE_FOR(3,0,0)
 const static char * PBE_PKCS5_KEY_FORMAT =
-  "PBE-PKCS5v20(SHA-160,TripleDES/CBC)";
+  "PBE-PKCS5v20(TripleDES/CBC,SHA-1)";
+#else
+const static char * PBE_PKCS5_KEY_FORMAT =
+  "PBE-PKCS5v20(TripleDES/CBC,SHA-160)";
+#endif
 
 
 typedef Botan::secure_vector<Botan::byte> secure_byte_vector;
