@@ -4,53 +4,100 @@ XXX XXX XX XX XX XX UTC XXXX
 
         Changes
 
+        - Monotone now requires a compiler supporting C++11.  Building
+          against Botan 3 requires one supporting C++20.  Please see
+          INSTALL for details.
+
         - Monotone now requires at least version 1.35.0 of the Boost
           headers.  This allows us to get rid of some compatibility
           code.
 
-        - Similarly, the requirements for Botan have been raised to
-          version 1.8.0 and newer.
+        - The minimum required Botan version has been raised to 2.0.0;
+          support for older versions has been dropped.  Botan 3.x is
+          supported as well.
 
-        -
+        - Monotone now uses PCRE2 (10.32 or newer) for regular
+          expressions.  The original PCRE, no longer maintained and
+          dropped by several distributions, is still supported as a
+          fallback.  PCRE2 is stricter in a few corner cases: most
+          notably, a backslash followed by a letter without special
+          meaning is an error, now.  Please check the regular
+          expressions in your .mtn-ignore files and Lua hooks, should
+          monotone complain about them.
+
+        - The output of the 'status' command has been reworked.  It now
+          also lists diverging heads and gives hints on how to update
+          or merge.
 
         New features
 
         - Monotone has a new global '--colorize' option which colors
-          the output of the commands 'diff', 'fdiff', 'log' and
-          'status' for better readability.  On smart terminals, this
-          feature is enabled by default (Unix only, though).
+          the output of the commands 'diff', 'fdiff', 'log', 'asciik'
+          and 'status' for better readability.  On smart terminals, this
+          feature is enabled by default (Unix only, though).  The colors
+          can be customized with the new Lua hook 'get_output_color'.
 
-        - In addition, piping all output through a pager is now
-          supported and enabled by default on smart terminals. So far,
-          this feature is not available on Windows, either.
+        - Commands which possibly print a lot, like 'log', 'diff' or
+          'list', now pipe their output through the pager 'less' by
+          default on smart terminals.  These commands have a new option
+          '--no-pager' to disable it.  So far, this feature is not
+          available on Windows, either.
 
         - The ISO 8601 parser now understands time zone designators.
 
         - Special files like sockets, fifos or device files in a
           working directory do not block monotone anymore. Instead
           they get listed as unknown or ignored. Adding or committing
-          such special files is still prohibited.
-
-        -
+          such special files is still prohibited.  In the output of
+          'automate inventory' these have an 'fs_type' of "special".
 
         Bugs fixed
 
-        -
+        - 'git_export' now exports dates before 1970 as 1970-01-01, as
+          git does not accept negative timestamps.
+
+        - Creating passphrase protected keys and changing the passphrase
+          of a key works with Botan 2.0 and newer.
+
+        - Monotone asks again after a wrong passphrase, rather than
+          failing with an internal error, with Botan 2.0 and newer.
+
+        - Error messages about corrupt data are no longer truncated with
+          Botan 2.0 and newer.
+
+        - Compiled regular expressions are cached by their text, rather
+          than by their address in memory.  Previously, monotone could
+          use the wrong regular expression in rare cases.
+
+        - Complex regular expressions no longer fail with a "recursion
+          limit exceeded" error on long lines when using PCRE2.
+
+        - The CRC32 check of gzip compressed data has been corrected,
+          and data compressed by other gzip implementations is accepted.
+
+        - The negative cache sizes used by newer versions of SQLite are
+          interpreted correctly.
+
+        - An invalid memory access when iterating over the files of a
+          revision has been fixed.  It crashed monotone on systems
+          using the musl C library, like Alpine Linux.
+
+        - The completion for bash works with bash-completion 2.12 and
+          newer.
+
+        - Numerous memory leaks detected with the address sanitizer
+          have been eliminated.
 
         Internal
 
-        - Monotone sources now make use of C++11, meaning a somewhat
-          recent compiler is required to build, now.  Please see
-          INSTALL for details.
-
-        - Monotone tests now work fine when building against Lua 5.3
-          as well newer versions of Botan, tested up to version 2.3.0.
-
-        -
+        - Monotone builds against Lua 5.1 through 5.5.  The configure
+          script now also auto-detects versioned Lua packages as found
+          on Debian and Ubuntu.
 
         Other
 
-        -
+        - 'mtn2git', a script to mirror a monotone repository to git,
+          has been added to contrib/git-mirror/.
 
 Sun May  4 09:55:54 UTC 2014
 
