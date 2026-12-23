@@ -45,8 +45,15 @@ building and installation process for monotone
         on FreeBSD:
 
            install the following packages from the ports collection:
-             databases/sqlite3 devel/automake devel/boost devel/gettext
-             devel/gmake devel/pcre2 lang/lua54 security/botan3 dns/libidn
+             databases/sqlite3 devel/automake devel/boost-libs devel/gettext
+             devel/gmake devel/pcre2 devel/pkgconf lang/lua54 security/botan3
+             dns/libidn print/texinfo
+
+           The compiler doesn't search /usr/local by default, so use:
+             ./configure CPPFLAGS="-I/usr/local/include" \
+                         LDFLAGS="-L/usr/local/lib"
+
+           and then build with "gmake".
 
         on OpenBSD:
 
@@ -196,11 +203,9 @@ building and installation process for monotone
 2. configuring monotone:
 
   * if there is no ./configure script in your source tree you'll need
-    to create one before proceeding to the next step. one of the
-    following auto* commands should work:
+    to create one before proceeding to the next step:
 
-        $ aclocal-1.9 && autoreconf --install
-        $ AUTOMAKE=automake-1.9 ACLOCAL=aclocal-1.9 autoreconf --install
+        $ autoreconf --install
 
     If this fails early, check that you have gettext packages installed.
 
