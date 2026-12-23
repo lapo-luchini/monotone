@@ -199,7 +199,8 @@ function revert_to(rev, branch, mt)
   -- remove all of the files and dirs in this
   -- manifest to clear the way for checkout
 
-  for path in io.lines("paths-new") do
+  for line in io.lines("paths-new") do
+    local path = line
     len = string.len(path) - 1
 
     if (string.match(path, "^   file \"")) then
@@ -215,7 +216,8 @@ function revert_to(rev, branch, mt)
     end
   end
 
-  for path in io.lines("paths-old") do
+  for line in io.lines("paths-old") do
+    local path = line
     len = string.len(path) - 1
 
     if (string.match(path, "^   file \"")) then
@@ -262,7 +264,8 @@ function check_same_db_contents(db1, db2)
   rename("stdout", "revs")
   check(mtn("--db", db2, "complete", "revision", ""), 0, true, false)
   check(samefile("stdout", "revs"))
-  for rev in io.lines("revs") do
+  for line in io.lines("revs") do
+    local rev = line
     rev = trim(rev)
     check_same_stdout(mtn("--db", db1, "automate", "certs", rev),
                       mtn("--db", db2, "automate", "certs", rev))
@@ -276,7 +279,8 @@ function check_same_db_contents(db1, db2)
   rename("stdout", "files")
   check(mtn("--db", db2, "complete", "file", ""), 0, true, false)
   check(samefile("stdout", "files"))
-  for file in io.lines("files") do
+  for line in io.lines("files") do
+    local file = line
     file = trim(file)
     check_same_stdout(mtn("--db", db1, "automate", "get_file", file),
                       mtn("--db", db2, "automate", "get_file", file))
