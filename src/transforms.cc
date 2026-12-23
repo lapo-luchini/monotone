@@ -67,14 +67,9 @@ error_in_transform(std::exception & e, origin::type caused_by)
       || typeid(e) == typeid(Botan::Invalid_Argument)
       || typeid(e) == typeid(Botan::Integrity_Failure))
     {
-      // clean up the what() string a little: throw away the
-      // "botan: TYPE: " part...
+      // clean up the what() string a little: downcase it and replace
+      // underscores with spaces.
       string w(e.what());
-      string::size_type pos = w.find(':');
-      pos = w.find(':', pos+1);
-      w = string(w.begin() + pos + 2, w.end());
-
-      // ... downcase the rest of it and replace underscores with spaces.
       for (string::iterator p = w.begin(); p != w.end(); p++)
         {
           *p = to_lower(*p);

@@ -15,7 +15,7 @@ end
 
 -- migrate_files_BLOB
 test_one("bad_base64", "1db80c7cee8fa966913db1a463ed50bf1b0e5b0e", 
-	 "invalid base64 character")
+	 "invalid.* character")
 test_one("tmp_in_the_way", "1db80c7cee8fa966913db1a463ed50bf1b0e5b0e",
 	 "already another table")
 test_one("column_missing", "1db80c7cee8fa966913db1a463ed50bf1b0e5b0e",
