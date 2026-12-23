@@ -71,13 +71,14 @@ Check the documentation, and make appropriate changes
 
    Commit your changes.
 
-6) Update the UPGRADE file.  At the very least, bump the version
-   number in the first line.  This file should always contain a
+6) Check whether the UPGRADE file needs an update, i.e. whether users
+   have to do anything to upgrade from the last release (for example,
+   if the database schema changed).  This file should always contain a
    complete description of how to upgrade from any version of monotone
    to the latest release -- you may need to tweak or remove earlier
    entries to keep this true.
 
-   Commit your changes.
+   Commit your changes, if any.
 
 7) Double-check that INSTALL, AUTHORS, and README don't need any
    updates.  If they do, make them.

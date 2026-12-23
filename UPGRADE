@@ -1,5 +1,5 @@
-upgrading monotone to 1.1
-=========================
+upgrading monotone
+==================
 
 How to read this file:
   - Figure out what version of monotone you are upgrading from, let's
@@ -16,7 +16,7 @@ How to read this file:
     will be described there, not here.
 
 If you are upgrading from:
-  - 0.48.1 or earlier: The database format has changed.  You must run
+  - 0.99.1 or earlier: The database format has changed.  You must run
     (after remembering to take a backup copy):
        $ mtn -d mydb.mtn db migrate
     on each of your databases.
