@@ -235,7 +235,12 @@ _monotone() {
 
     COMPREPLY=()
     _get_comp_words_by_ref -n := cur prev words cword
-    _split_longopt
+    # Split '--option=value'. The helper bash-completion had for this was
+    # private, and got renamed in version 2.12.
+    if [[ $cur == --?*=* ]]; then
+	prev=${cur%%=*}
+	cur=${cur#*=}
+    fi
     _monotone_command_words
     if [[ "$cur" == -[a-z]?* ]]; then
 	if ! [[ "$prev" == -* \
