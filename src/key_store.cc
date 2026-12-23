@@ -600,7 +600,10 @@ key_store_state::decrypt_private_key(key_id const & id,
             pkcs8_key = std::shared_ptr<Botan::Private_Key>(Botan::PKCS8::load_key(ds, phrase()));
             break;
           }
-        catch (Botan::Invalid_Argument)
+        // Depending on the version of Botan and on what the garbage resulting
+        // from a wrong passphrase looks like, this may be any of
+        // Invalid_Argument, Decoding_Error or Invalid_Authentication_Tag.
+        catch (Botan::Exception const & e)
           {
             cycles++;
             L(FL("decrypt_private_key: failure %d to load encrypted key: %s")
@@ -1023,7 +1026,7 @@ key_store_state::migrate_old_key_pair
         pkcs8_key = std::shared_ptr<Botan::Private_Key>(Botan::PKCS8::load_key(ds));
         break;
       }
-    catch (Botan::Invalid_Argument & e)
+    catch (Botan::Exception const & e)
       {
         L(FL("migrate_old_key_pair: failure %d to load old private key: %s")
           % cycles % e.what());
