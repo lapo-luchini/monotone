@@ -71,7 +71,7 @@ fi
 
 cat $mtn_dir/_MTN/options | while read L; do
     eval `echo "$L" | sed -e 's/^ *\([a-z][a-z]*\) \(.*\)$/key=\1; val=\2/'`
-    if [ -z "$mtn_keys" ] || echo "$key" | egrep "^$mtn_keys\$" > /dev/null; then
+    if [ -z "$mtn_keys" ] || echo "$key" | grep -E "^$mtn_keys\$" > /dev/null; then
 	if $values_only; then
 	    echo "$val"
 	else
