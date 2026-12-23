@@ -8,8 +8,6 @@
 #ifndef BOTAN_EXT_GZIP_H__
 #define BOTAN_EXT_GZIP_H__
 
-#include "base.hh"
-
 #include "botan_glue.hh"
 #include <botan/version.h>
 #include <botan/filter.h>
