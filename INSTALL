@@ -23,43 +23,42 @@ building and installation process for monotone
     - zlib 1.1.4 or later
     - libiconv if the iconv() function is missing
     - texinfo (to build the documentation)
-    - Botan 1.8.0 or later (Botan might require bzip2, OpenSSL and / or
-      GnuMP in addition, depending on the package you're using.)
-    - PCRE 7.4 or later
+    - Botan 2.0.0 or later (Botan 3.x is also supported, but requires
+      building with a C++20 capable compiler.  Botan might require
+      bzip2, OpenSSL and / or GnuMP in addition, depending on the
+      package you're using.)
+    - PCRE2 10.32 or later (or, as a fallback, PCRE 7.4 or later)
     - SQLite 3.3.8 or later
-    - Lua 5.1
+    - Lua 5.1 or later (versions up to and including 5.5 are supported)
     - GNU IDN Library
 
         on Debian and Ubuntu:
 
            install the following packages:
-             autoconf automake gettext g++ libboost1.35-dev libz-dev
-             libbotan1.10-dev libsqlite3-dev libpcre3-dev liblua5.2-dev
-             libidn11-dev libgmp3-dev libbz2-dev texinfo
+             autoconf automake autopoint gettext g++ make pkg-config
+             libboost-dev zlib1g-dev libbotan-3-dev libsqlite3-dev
+             libpcre2-dev liblua5.4-dev libidn-dev libbz2-dev texinfo
 
-           (monotone works with older and newer Botan versions as well, 
-            so libbotan1.8-dev is also good to go.)
+           (on releases without Botan 3, for example Debian 12, use
+            libbotan-2-dev, instead.)
 
         on FreeBSD:
 
            install the following packages from the ports collection:
              databases/sqlite3 devel/automake devel/boost devel/gettext
-             devel/gmake devel/pcre lang/lua security/botan110 dns/libidn
-
-           (monotone works with older and newer Botan versions as well, 
-            so security/botan is also good to go.)
+             devel/gmake devel/pcre2 lang/lua54 security/botan3 dns/libidn
 
         on OpenBSD:
 
            install the following packages using 'pkg_add':
              autoconf automake boost botan gmake libiconv libidn lua
-             pcre sqlite3 
+             pcre2 sqlite3
 
         on NetBSD:
 
            install the following packages:
              autoconf automake boost-headers botan gmake gcc48
-             libiconv libidn lua pcre sqlite3
+             libiconv libidn lua pcre2 sqlite3
 
            and make sure to actually use gcc-4.8 with a proper CXX
            definition, for example: CXX=/usr/pkg/gcc48/bin/g++
@@ -67,14 +66,14 @@ building and installation process for monotone
         on Gentoo:
 
            emerge the following packages:
-             autoconf automake boost botan gettext libpcre libidn lua
+             autoconf automake boost botan gettext libpcre2 libidn lua
              sqlite zlib
 
         on Fedora:
 
            install the following packages:
              autoconf automake gettext boost boost-devel zlib zlib-devel
-             lua lua-devel pcre pcre-devel sqlite sqlite-devel libidn
+             lua lua-devel pcre2 pcre2-devel sqlite sqlite-devel libidn
              libidn-devel gcc-c++ texinfo texinfo-tex botan botan-devel
 
         on RHEL or CentOS (before version 7):
@@ -92,14 +91,14 @@ building and installation process for monotone
 
             install the following extra packages with YaST or zypper:
               autoconf automake gettext-tools gcc-c++ boost-devel zlib-devel
-              libbotan-devel sqlite3-devel pcre-devel lua-devel libidn-devel
+              libbotan-devel sqlite3-devel pcre2-devel lua-devel libidn-devel
               libbz2-devel texinfo make
 
         on Mac OS X:
 
            use MacPorts (http://www.macports.org) to install the
            following packages:
-             autoconf automake gettext boost zlib lua pcre botan
+             autoconf automake gettext boost zlib lua pcre2 botan
              sqlite3 libidn libiconv texinfo
 
            Monotone only uses header-only libraries from boost, so if
@@ -121,8 +120,8 @@ building and installation process for monotone
         on Windows:
 
            (using MinGW): see INSTALL_windows_mingw.txt
-           (using MinGW64 32 bit): see INSTALL_windows_msys2_mingw-32.txt
-           (using MinGW64 64 bit): see INSTALL_windows_msys2_mingw-64.txt
+           (using MinGW64 32 bit): see INSTALL_windows_msys2_32.txt
+           (using MinGW64 64 bit): see INSTALL_windows_msys2_64.txt
            (using Cygwin): see INSTALL_windows_cygwin.txt
            (Visual Studio is not really supported, but
             INSTALL_windows_msvc.txt has some old hints)
@@ -137,7 +136,7 @@ building and installation process for monotone
                 http://gcc.gnu.org/                  for g++
                 http://clang.llvm.org/               for clang++
                 http://www.boost.org/                for Boost
-                http://www.pcre.org/                 for PCRE
+                http://www.pcre.org/                 for PCRE2
                 http://www.lua.org/                  for Lua
                 http://www.sqlite.org/               for SQLite
                 http://botan.randombit.net/          for Botan
