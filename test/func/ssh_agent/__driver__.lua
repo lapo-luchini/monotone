@@ -173,11 +173,11 @@ check({"ssh-add", "id_rsa"}, 0, false, false)
 addfile("some_file7", "test")
 check(mtn("ci", "--message", "commit msg"), 0, false, false)
 
--- * (ok) mtn ci with ssh-agent running with dss key
+-- * (ok) mtn ci with ssh-agent running with a non-rsa key
 check({"ssh-add", "-D"}, 0, false, false)
-check(get("id_dsa"))
-check({"chmod", "600", "id_dsa"}, 0, false, false)
-check({"ssh-add", "id_dsa"}, 0, false, false)
+check({"ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "id_ed25519"},
+      0, false, false)
+check({"ssh-add", "id_ed25519"}, 0, false, false)
 addfile("some_file8", "test")
 check(mtn("ci", "--message", "commit msg"), 0, false, false)
 
