@@ -8758,6 +8758,9 @@ Don't output unknown directories.
 
 @itemize
 @item
+13.2 -- special files (sockets, devices, etc.) are listed with an
+@code{fs_type} of @code{special}, rather than causing an error
+@item
 8.0 -- added the output of the @code{birth} key
 @item
 7.0 -- added options @option{--no-ignored}, @option{--no-unknown},
@@ -9169,8 +9172,9 @@ and rename targets).
 
 @item fs_type
 The type of the node in the workspace (also called the filesystem).
-``type'' is either @option{file}, @option{directory} or @option{none}
-(if the path does not exist in the file system).
+``type'' is either @option{file}, @option{directory}, @option{special}
+(for sockets, fifos, device files, etc.) or @option{none} (if the path does
+not exist in the file system).
 @option{fs_type} is always output.
 
 @item old_path
@@ -11937,6 +11941,37 @@ The default hook returns a string that runs @command{nroff} and pipes
 that output into the @command{less} pager, with appropriate
 options. On Windows native, the default hook assumes that Cygwin or
 equivalent is installed, and includes @code{sh} in the command string.
+
+@anchor{get_output_color}@item get_output_color (@var{purpose})
+Called for each kind of output monotone can color, if colored output is
+enabled (see @option{@ref{--colorize}}).
+
+Returns three strings: the foreground color, the background color and
+the style to use for the given @var{purpose}. The colors can be one of
+@samp{red}, @samp{green}, @samp{blue}, @samp{yellow}, @samp{cyan},
+@samp{magenta}, @samp{black} or @samp{white}, the style one of
+@samp{none}, @samp{bold}, @samp{italic} or @samp{underline}. An empty
+string leaves the respective choice to monotone.
+
+@var{purpose} can be one of @samp{normal}, @samp{add}, @samp{branch},
+@samp{change}, @samp{comment}, @samp{encloser}, @samp{graph},
+@samp{hint}, @samp{important}, @samp{remove}, @samp{rename},
+@samp{rev_header}, @samp{rev_id} or @samp{separator}.
+
+For example, to show added lines in blue and keep the default colors for
+everything else:
+
+@smallexample
+@group
+local default_output_color = get_output_color
+function get_output_color(purpose)
+  if purpose == "add" then
+    return "blue", "", ""
+  end
+  return default_output_color(purpose)
+end
+@end group
+@end smallexample
 
 @end ftable
 
