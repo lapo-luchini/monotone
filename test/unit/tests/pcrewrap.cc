@@ -68,6 +68,43 @@ UNIT_TEST(extract_captures)
   UNIT_TEST_CHECK(matches[2].empty());
 }
 
+// Compiled patterns are cached. The cache must distinguish patterns by their
+// text and flags, not by the address of the buffer they are passed in.
+UNIT_TEST(cache_distinguishes_patterns)
+{
+  char buf[] = "abc";
+  UNIT_TEST_CHECK(regex(buf, origin::internal).match("abc", origin::internal));
+
+  buf[0] = 'x';
+  UNIT_TEST_CHECK(regex(buf, origin::internal).match("xbc", origin::internal));
+  UNIT_TEST_CHECK(!regex(buf, origin::internal).match("abc", origin::internal));
+
+  UNIT_TEST_CHECK(!regex(buf, origin::internal).match("XBC", origin::internal));
+  UNIT_TEST_CHECK(regex(buf, origin::internal, pcre::CASELESS)
+                  .match("XBC", origin::internal));
+}
+
+UNIT_TEST(invalid_patterns)
+{
+  UNIT_TEST_CHECK_THROW(regex("(abc", origin::user), recoverable_failure);
+  UNIT_TEST_CHECK_THROW(regex("[abc", origin::user), recoverable_failure);
+}
+
+// This used to exhaust the C stack or hit a recursion limit with PCRE1; it
+// must either match or fail cleanly, but never crash.
+UNIT_TEST(long_subject)
+{
+  string const subject(1000000, 'a');
+  try
+    {
+      UNIT_TEST_CHECK(regex("^(a|b)*$", origin::user)
+                      .match(subject, origin::user));
+    }
+  catch (recoverable_failure &)
+    {
+    }
+}
+
 
 // Local Variables:
 // mode: C++

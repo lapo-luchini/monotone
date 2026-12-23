@@ -234,8 +234,53 @@ MTN_CHECK_MODULE([lua], [5.1],
   ])
 ])
 
+# PCRE2 is preferred, but the original PCRE is still supported.  Either way,
+# the flags end up in pcre_CFLAGS and pcre_LIBS.  If the user specified those,
+# they decide which of the two gets used.
 AC_DEFUN([MTN_FIND_PCRE],
-[MTN_CHECK_MODULE([pcre], [7.4],
+[AC_REQUIRE([PKG_PROG_PKG_CONFIG])
+_pcre_user=false
+if test x${pcre_CFLAGS+set} = xset || test x${pcre_LIBS+set} = xset; then
+  _pcre_user=true
+elif test -n "$PKG_CONFIG" &&
+     $PKG_CONFIG --exists "libpcre2-8 >= 10.32" 2>/dev/null; then
+  pcre_CFLAGS=`$PKG_CONFIG --cflags libpcre2-8 2>/dev/null`
+  pcre_LIBS=`$PKG_CONFIG --libs libpcre2-8 2>/dev/null`
+else
+  pcre_LIBS=-lpcre2-8
+fi
+
+AC_MSG_CHECKING([for PCRE2 version 10.32 or newer])
+save_LIBS="$LIBS"
+save_CPPFLAGS="$CPPFLAGS"
+LIBS="$LIBS $pcre_LIBS"
+CPPFLAGS="$CPPFLAGS $pcre_CFLAGS"
+AC_LINK_IFELSE([AC_LANG_PROGRAM(
+    [#define PCRE2_CODE_UNIT_WIDTH 8
+     #include <pcre2.h>
+     #if PCRE2_MAJOR < 10 || (PCRE2_MAJOR == 10 && PCRE2_MINOR < 32)
+     #error out of date
+     #endif],
+    [int e;
+     PCRE2_SIZE o;
+     pcre2_code *re = pcre2_compile((PCRE2_SPTR)"foo", PCRE2_ZERO_TERMINATED,
+                                    0, &e, &o, 0);
+     pcre2_code_free(re);])],
+  [_have_pcre2=yes], [_have_pcre2=no])
+LIBS="$save_LIBS"
+CPPFLAGS="$save_CPPFLAGS"
+AC_MSG_RESULT([$_have_pcre2])
+
+if test $_have_pcre2 = yes; then
+  AC_SUBST([pcre_CFLAGS])
+  AC_SUBST([pcre_LIBS])
+  AC_DEFINE([HAVE_PCRE2], 1, [Define to use PCRE2 rather than PCRE.])
+else
+  if test $_pcre_user = false; then
+    unset pcre_CFLAGS
+    unset pcre_LIBS
+  fi
+  MTN_CHECK_MODULE([pcre], [7.4],
   [AC_LANG_PROGRAM(
     [#include <pcre.h>
      #if PCRE_MAJOR < 7 || (PCRE_MAJOR == 7 && PCRE_MINOR < 4)
@@ -249,27 +294,7 @@ AC_DEFUN([MTN_FIND_PCRE],
      dummy = PCRE_DUPNAMES;
      pcre *re = pcre_compile("foo", 0, &e, &o, 0);])
   ])
-  save_CPPFLAGS="$CPPFLAGS"
-  CPPFLAGS="$CPPFLAGS $pcre_CFLAGS"
-  AC_CACHE_CHECK([if pcre.h uses real_pcre8_or_16], mtn_ac_cv_pcre_uses_8_or_16,
-  [
-  AC_LANG_PUSH([C++])
-  AC_COMPILE_IFELSE(
-    [AC_LANG_PROGRAM(
-    [#include <pcre.h>],
-    [const char *e;
-     int o;
-     struct real_pcre8_or_16 *re = pcre_compile("foo", 0, &e, &o, 0);])
-    ],
-    [mtn_ac_cv_pcre_uses_8_or_16=yes],
-    [mtn_ac_cv_pcre_uses_8_or_16=no])]
-  )
-  AC_LANG_POP([C++])
-  if test $mtn_ac_cv_pcre_uses_8_or_16 = yes; then
-    AC_DEFINE_UNQUOTED(PCRE_USES_8_OR_16, 1,
-      [Define if <pcre.h> uses real_pcre8_or_16. ])
-  fi
-  CPPFLAGS="$save_CPPFLAGS"
+fi
 ])
 
 AC_DEFUN([MTN_FIND_SQLITE],

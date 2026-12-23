@@ -14,26 +14,17 @@
 #include <vector>
 
 // This is a sensible C++ wrapper interface around the bare C API exported
-// by pcre.h.  Note that pcre.h is a very "noisy" header in terms of macro
-// definitions and so we don't actually expose it here. Unfortunately, this
-// means we have to hope this pair of forward declarations will not change...
-
-#if PCRE_USES_8_OR_16
-#define real_pcre real_pcre8_or_16
-#endif
-
-struct real_pcre;
-struct pcre_extra;
+// by either pcre2.h or pcre.h.  Note that these are very "noisy" headers in
+// terms of macro definitions and so we don't actually expose them here.
 
 namespace pcre
 {
+  class compiled_regex;
+
   enum flags
     {
       // flags usable with both pcre_compile and pcre_exec
       DEFAULT         = 0x0000,                    // no special behavior
-      NEWLINE_CR      = 0x0001,                    // newline is \r
-      NEWLINE_LF      = 0x0002,                    // newline is \n
-      NEWLINE_CRLF    = (NEWLINE_CR|NEWLINE_LF),   // newline is \r\n
       ANCHORED        = 0x0004,                    // match only at beginning
                                                    // of string (\A in pat)
       // flags usable only with pcre_exec
@@ -64,9 +55,8 @@ namespace pcre
     regex(regex const &);
     regex & operator=(regex const &);
 
-    // data
-    struct real_pcre const * basedat;
-    struct pcre_extra const * extradat;
+    // owned by the cache of compiled patterns
+    compiled_regex const * impl;
 
     // used by constructors
     void init(char const *, pcre::flags);
@@ -85,6 +75,11 @@ namespace pcre
     bool match(std::string const & subject, origin::type subject_origin,
                std::vector<std::string> & matches, pcre::flags options = DEFAULT) const;
   };
+
+  // Version of the PCRE library used at run time and of the header monotone
+  // got compiled against, respectively.
+  std::string library_version();
+  std::string header_version();
 } // namespace pcre
 
 #endif // pcrewrap.hh

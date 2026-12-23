@@ -22,12 +22,12 @@
 #include <botan/version.h>
 #include <sqlite3.h>
 // Lua assumed included by lua.hh
-#include <pcre.h>
 
 #include "app_state.hh"
 #include "lua.hh"
 #include "platform.hh"
 #include "mt_version.hh"
+#include "pcrewrap.hh"
 #include "sanity.hh"
 
 using std::cout;
@@ -62,7 +62,7 @@ get_full_version(string & out)
            "Boost version       : %s\n"
            "SQLite version      : %s (compiled against %s)\n"
            "Lua version         : %s\n"
-           "PCRE version        : %s (compiled against %d.%d)\n"
+           "PCRE version        : %s (compiled against %s)\n"
            "Botan version       : %d.%d.%d (compiled against %d.%d.%d)\n"
            "Changes since base revision:\n"
            "%s")
@@ -72,7 +72,7 @@ get_full_version(string & out)
          % BOOST_LIB_VERSION
          % sqlite3_libversion() % SQLITE_VERSION
          % LUA_VERSION
-         % pcre_version() % PCRE_MAJOR % PCRE_MINOR
+         % pcre::library_version() % pcre::header_version()
          % Botan::version_major() % Botan::version_minor() % Botan::version_patch()
          % BOTAN_VERSION_MAJOR % BOTAN_VERSION_MINOR % BOTAN_VERSION_PATCH
          % string(package_full_revision_constant))
