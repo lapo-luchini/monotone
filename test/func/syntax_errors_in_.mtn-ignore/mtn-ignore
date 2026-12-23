@@ -27,6 +27,6 @@ abc\3
 (?R)
 (?P*)
 (?P<*>x)
-(?P<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>)
+(?P<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa>)
 \777
 ^ignoremetoo$
