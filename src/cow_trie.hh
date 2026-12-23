@@ -189,6 +189,7 @@ public:
 	    = std::static_pointer_cast<middle_node_type>(item.ptr);
 	  std::shared_ptr<leaf_node_type> leaf
 	    = std::static_pointer_cast<leaf_node_type>(item.ptr);
+	  bool descended = false;
 	  for (++item.idx; item.idx < (1<<_Bits); ++item.idx)
 	    {
 	      if (stack.size() == levels)
@@ -210,12 +211,15 @@ public:
 		      stack_item i;
 		      i.ptr = middle->contents[item.idx];
 		      i.idx = (unsigned)-1;
+		      // This may reallocate the stack, so the reference
+		      // 'item' must not be used from here on.
 		      stack.push_back(i);
+		      descended = true;
 		      break;
 		    }
 		}
 	    }
-	  if (item.idx == (1 << _Bits))
+	  if (!descended)
 	    stack.pop_back();
 	}
       return *this;
