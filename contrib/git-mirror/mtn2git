@@ -1,0 +1,90 @@
+#!/bin/sh
+# Copy of mtn2git, for convenience. The full project lives in the branch
+# net.venge.monotone.mtn2git and on https://github.com/lapo-luchini/mtn2git
+#
+# Unlike the original, this uses the git-authors.txt next to this script, which
+# maps the authors of monotone itself, unless _MTN/mtn2git/authors.txt exists.
+#
+# ISC License
+#
+# Copyright (c) 2018 Lapo Luchini <lapo@lapo.it>
+#
+# Permission to use, copy, modify, and/or distribute this software for any
+# purpose with or without fee is hereby granted, provided that the above
+# copyright notice and this permission notice appear in all copies.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+# WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+# ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+# WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+# ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+# OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+dir=_MTN/mtn2git
+git="git -C $dir"
+
+if [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+  echo "Usage: $0 [remote]"
+  echo ""
+  echo "Syncs a Monotone repository to Git and mirrors it to configured remotes."
+  echo ""
+  echo "Arguments:"
+  echo "  remote    Git remote URL to add on first usage (required for initial setup)"
+  echo ""
+  echo "Options:"
+  echo "  -h, --help    Show this help message and exit"
+  echo ""
+  echo "Notes:"
+  echo "  - Must be run from the repository root (where _MTN/ exists)."
+  echo "  - On first run, a remote URL must be provided."
+  echo "  - Additional remotes can be added later with:"
+  echo "      git -C $dir remote add <name> <address>"
+  exit 0
+fi
+
+if [ ! -d _MTN ]; then
+  echo "Usage: $0 [remote]"
+  echo "You need to execute this from the repository root."
+  exit 1
+fi
+if [ ! -d "$dir" ]; then
+  if [ $# -lt 1 ]; then
+    echo "Usage: $0 [remote]"
+    echo "You need to specify a remote on first usage."
+    echo "You can add more remotes using: $git remote add <name> <address>"
+    exit 1
+  fi
+  mkdir -p "$dir"
+  $git init --bare --initial-branch=trunk
+  $git remote add origin "$1"
+fi
+
+# ANSI color codes as variables for readability
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+RESET='\033[0m'
+
+printf "${GREEN}Syncing with monotone${RESET}\n"
+mtn sy
+
+printf "${GREEN}Exporting to git${RESET}\n"
+touch "$dir/marks1.txt" "$dir/marks2.txt"
+authors="$dir/authors.txt"
+[ -f "$authors" ] || authors="$(dirname "$0")/git-authors.txt"
+
+mtn ls branches --ignore-suspend-certs | sort -V | awk '
+  NR == 1 { base = $0; len = length(base) }
+  { d = length($0) - len; print $0 " = " (d > 0 ? substr($0, len+2) : "trunk") }
+' > "$dir/branches.txt"
+
+mtn --quiet --authors="$authors" --branches-file="$dir/branches.txt" \
+    --import-marks="$dir/marks1.txt" --export-marks="$dir/marks1.txt" git_export | \
+  $git fast-import --import-marks=marks2.txt --export-marks=marks2.txt
+for r in $( $git remote ); do
+  printf "${GREEN}Mirroring to: ${YELLOW}%s${RESET}\n" "$r"
+  if ! $git push --prune "$r" "+refs/heads/*:refs/heads/*" "+refs/tags/*:refs/tags/*"; then
+    printf "${RED}Error pushing to %s${RESET}\n" "$r"
+  fi
+done
