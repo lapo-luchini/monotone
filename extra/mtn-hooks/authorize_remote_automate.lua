@@ -40,13 +40,19 @@ do
       local matches = false
       local line = permfile:read()
       while (not matches and line ~= nil) do
+	 -- Skip comment ("#...") and blank lines.  The cursor must ALWAYS
+	 -- advance, otherwise a comment line loops forever.  An empty token
+	 -- must never be compared against key_identity.id, or a blank line
+	 -- would grant access to the anonymous (empty-id) identity.
 	 if not globish_match("#*", line) then
 	    local _, _, ln = string.find(line, "%s*([^%s]*)%s*")
-	    if ln == "*" then matches = true end
-	    if ln == key_identity.id then matches = true end
-	    if globish_match(ln, key_identity.name) then matches = true end
-	    line = permfile:read()
+	    if ln ~= nil and ln ~= "" then
+	       if ln == "*" then matches = true end
+	       if ln == key_identity.id then matches = true end
+	       if globish_match(ln, key_identity.name) then matches = true end
+	    end
 	 end
+	 line = permfile:read()
       end
       io.close(permfile)
       return matches
