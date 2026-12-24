@@ -2692,6 +2692,7 @@ familiarize yourself with its operation.
 
 @menu
 * Other Transports::            Using netsync over SSH, or other transports.
+* Server Security::             What to consider before running a server.
 * Selectors::                   Selecting revisions by certificate.
 * Restrictions::                Limit workspace changes to specified files.
 * Scripting::                   Running monotone from other programs.
@@ -2713,7 +2714,7 @@ familiarize yourself with its operation.
 @end menu
 
 @page
-@node    Other Transports, Selectors, Advanced Uses, Advanced Uses
+@node    Other Transports, Server Security, Advanced Uses, Advanced Uses
 @section Other Transports
 
 Monotone's database synchronization system is based on a protocol
@@ -2775,7 +2776,50 @@ hooks @code{get_netsync_connect_command} and
 @ref{Netsync Transport Hooks}.
 
 @page
-@node    Selectors, Restrictions, Other Transports, Advanced Uses
+@node    Server Security, Selectors, Other Transports, Advanced Uses
+@section Server Security
+
+Think twice before making @command{mtn serve} reachable from an open
+network like the internet:
+
+@itemize
+@item
+Netsync can authenticate both sides, and detects modified data, but it
+does @emph{not} encrypt the data.  Over a plain TCP connection, anybody on
+the way can read what is transferred, including branches which only some
+keys are permitted to read.
+@item
+The server has to process input from clients before it knows who they
+are, and it is not designed to withstand clients which try to overload
+it.  Its code has not been audited by security professionals.
+@end itemize
+
+If possible, run the server on a trusted network or a VPN only.  Without
+@option{--bind}, it listens on every network interface.  Alternatively,
+use @code{ssh:} URIs, which need no permanently running server, and
+leave encryption and authentication to SSH; see @ref{Other Transports}.
+Note that monotone's own permissions don't apply then: whoever can access
+the database file through SSH can read and write all of its branches.
+
+If you do need a public server:
+
+@itemize
+@item
+Run it as a dedicated user without any other privileges, preferably in a
+container, jail or virtual machine.
+@item
+Serve a separate database, not the one you work with, and make backups.
+@item
+Create a key just for the server.  Don't store your own private key
+there.
+@item
+Permit as little as possible; see @ref{Netsync Permission Hooks}.
+@item
+Keep monotone and the libraries it uses up to date.
+@end itemize
+
+@page
+@node    Selectors, Restrictions, Server Security, Advanced Uses
 @section Selectors
 
 Revisions can be specified on the monotone command line, precisely, by
@@ -5835,7 +5879,8 @@ server key to use and the key directory explicitly.
 
 In the server, different permissions can be applied to each branch;
 see @ref{get_netsync_read_permitted} and
-@ref{get_netsync_write_permitted}.
+@ref{get_netsync_write_permitted}.  Please also read
+@ref{Server Security} before running a public server.
 
 If @option{--pid-file} is specified, @command{serve} will create the
 specified file and record the process identifier of the server in the
