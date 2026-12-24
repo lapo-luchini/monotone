@@ -4905,7 +4905,13 @@ a commit has a different default for the message.
 @anchor{--pager}@item --pager
 @itemx --no-pager
 Override the terminal capabilities detection and force monotone to
-pipe its output through a pager program.
+pipe its output through a pager program, or not to do so.
+
+The pager is the command in the environment variable @env{PAGER}. If that
+is not set, monotone uses @command{less} or else @command{more}, whichever
+is found first. If neither is available, or if @env{PAGER} is empty or
+@samp{cat}, the output is not paged. Monotone sets @env{LESS} to
+@samp{FRX} for the pager, unless it is already set.
 
 @anchor{--update}@item --[no-]update
 If @option{--update} is given, and the command is executed in a

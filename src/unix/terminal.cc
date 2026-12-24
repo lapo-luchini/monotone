@@ -64,10 +64,29 @@ void initialize_terminal()
 
 int initialize_pager()
 {
-  // const char* pager = getenv("PAGER");
+  char const * const less_args[] = {"less", "-FRX", NULL};
+  char const * const more_args[] = {"more", NULL};
+  char const * const env_pager = getenv("PAGER");
+  // PAGER may contain arguments, so leave it to the shell.
+  char const * const env_args[] = {"sh", "-c", env_pager, NULL};
+  char const * const * pager_args;
 
-  // FIXME: the pager to use should be selectable by configuration
-  char const * const pager_args[] = {"/usr/bin/less", "-FRX", NULL};
+  if (env_pager)
+    {
+      std::string const pager(env_pager);
+      if (pager.empty() || pager == "cat")
+        return 0;
+      pager_args = env_args;
+    }
+  else if (existsonpath("less") == 0)
+    pager_args = less_args;
+  else if (existsonpath("more") == 0)
+    pager_args = more_args;
+  else
+    {
+      L(FL("no pager found, writing to stdout directly"));
+      return 0;
+    }
 
   int infds[2];
   if (pipe(infds) < 0)
@@ -101,6 +120,10 @@ int initialize_pager()
           exit(1);
         }
       close(infds[0]);  // we don't care about errors, here
+
+      // PAGER is often just "less", which needs these for our colors and to
+      // quit when the output fits on one screen.  Don't override the user.
+      setenv("LESS", "FRX", 0);
 
       execvp(pager_args[0], (char * const *) pager_args);
       raise(SIGKILL);
