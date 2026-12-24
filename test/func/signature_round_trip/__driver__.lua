@@ -16,9 +16,9 @@ check(goodsig == "ok")
 
 -- change the cert value with raw database ops
 check(mtn("db", "execute",
-	  'update revision_certs' ..
-          '    set value = "test string to sign ...with a lie"' ..
-          '  where name = "signature-check"'),
+	  "update revision_certs" ..
+          "    set value = 'test string to sign ...with a lie'" ..
+          "  where name = 'signature-check'"),
       0, false, false)
 
 -- certvalue should now report a bad signature
