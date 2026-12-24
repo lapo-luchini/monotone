@@ -44,6 +44,8 @@ XXX XXX XX XX XX XX UTC XXXX
           '--no-pager' to disable it.  So far, this feature is not
           available on Windows, either.
 
+        - The manual has a new section about server security.
+
         - The ISO 8601 parser now understands time zone designators.
 
         - Special files like sockets, fifos or device files in a
@@ -51,6 +53,24 @@ XXX XXX XX XX XX XX UTC XXXX
           they get listed as unknown or ignored. Adding or committing
           such special files is still prohibited.  In the output of
           'automate inventory' these have an 'fs_type' of "special".
+
+        Security related changes
+
+        - Unexpected or truncated network messages no longer terminate
+          the server.  In monotone 1.1 and earlier, any client which
+          could connect was able to do that, without authentication.
+
+          Therefore everyone running a server should update as soon as
+          possible.
+
+        - The client doesn't continue anymore if a server skips the
+          step in which its key is checked.
+
+        - The optional hook 'authorize_remote_automate.lua' ignores
+          comments and empty lines in its permissions files, as
+          documented.  Previously, an empty line permitted anonymous
+          clients to run any remote automate command, and a comment
+          caused an endless loop.
 
         Bugs fixed
 
