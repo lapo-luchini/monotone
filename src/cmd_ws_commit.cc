@@ -892,7 +892,8 @@ CMD(rename, "rename", "mv", CMD_REF(workspace),
   //this catches the case where the user specifies a directory 'by convention'
   //that doesn't exist.  the code in perform_rename already handles the proper
   //cases for more than one source item.
-  if (src_paths.size() == 1 && dstr()[dstr().size() -1] == '/')
+  if (src_paths.size() == 1 && !dstr().empty()
+      && dstr()[dstr().size() -1] == '/')
     if (get_path_status(*src_paths.begin()) != path::directory)
       E(get_path_status(dst_path) == path::directory, origin::user,
         F(_("the specified target directory '%s/' doesn't exist.")) % dst_path);

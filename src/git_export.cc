@@ -361,7 +361,7 @@ export_changes(database & db, lua_hooks & lua,
             {
               messages.insert(value);
               message << value;
-              if (value[value.size()-1] != '\n')
+              if (value.empty() || value[value.size()-1] != '\n')
                 message << "\n";
               if (use_one_changelog)
                 break;

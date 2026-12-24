@@ -278,7 +278,7 @@ sanity::log(plain_format const & fmt,
         str.at(str.size() - 1) = '\n';
     }
   copy(str.begin(), str.end(), back_inserter(imp->logbuf));
-  if (str[str.size() - 1] != '\n')
+  if (str.empty() || str[str.size() - 1] != '\n')
     imp->logbuf.push_back('\n');
 
   inform_log(str);
@@ -300,7 +300,7 @@ sanity::progress(i18n_format const & i18nfmt,
         str.at(str.size() - 1) = '\n';
     }
   copy(str.begin(), str.end(), back_inserter(imp->logbuf));
-  if (str[str.size() - 1] != '\n')
+  if (str.empty() || str[str.size() - 1] != '\n')
     imp->logbuf.push_back('\n');
 
   inform_message(str);
@@ -323,7 +323,7 @@ sanity::warning(i18n_format const & i18nfmt,
     }
   string str2 = "warning: " + str;
   copy(str2.begin(), str2.end(), back_inserter(imp->logbuf));
-  if (str[str.size() - 1] != '\n')
+  if (str.empty() || str[str.size() - 1] != '\n')
     imp->logbuf.push_back('\n');
 
   inform_warning(str);
