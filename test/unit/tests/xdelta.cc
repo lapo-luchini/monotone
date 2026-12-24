@@ -21,7 +21,8 @@ using std::shared_ptr;
 using std::uniform_int_distribution;
 
 std::mt19937 xdelta_prng;
-uniform_int_distribution<char> xdelta_chargen('a', 'z');
+// char is not a type the standard allows here, and libc++ rejects it.
+uniform_int_distribution<int> xdelta_chargen('a', 'z');
 uniform_int_distribution<size_t> xdelta_sizegen(1024, 65536);
 uniform_int_distribution<size_t> xdelta_editgen(3, 10);
 uniform_int_distribution<size_t> xdelta_lengen(1, 256);
