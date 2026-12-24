@@ -267,6 +267,14 @@ read_node(string const & inbuf, size_t & pos, merkle_node & out)
                                   "node hash");
   size_t begin_pos = pos;
   out.type = static_cast<netcmd_item_type>(extract_datum_lsb<u8>(inbuf, pos, "node type"));
+  switch (out.type)
+    {
+    case revision_item: case file_item: case cert_item:
+    case key_item: case epoch_item: break;
+    default:
+      throw bad_decode(F("unknown merkle node item type %d")
+                       % widen<u32,u8>(static_cast<u8>(out.type)));
+    }
   out.level = extract_datum_uleb128<size_t>(inbuf, pos, "node level");
 
   if (out.level >= constants::merkle_num_tree_levels)

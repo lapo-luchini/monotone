@@ -23,14 +23,12 @@ require_bytes(std::string const & str,
               size_t len,
               std::string const & name)
 {
-  // if you've gone past the end of the buffer, there's a logic error,
-  // and this program is not safe to keep running. shut down.
-  I(pos < str.size() || (pos == str.size() && len == 0));
-  // otherwise make sure there's room for this decode operation, but
-  // use a recoverable exception type.
+  // pos *beyond* the end is a real logic error; pos==end with len>0 is merely
+  // truncated input and must be a recoverable (bad_decode) error, not an abort.
+  I(pos <= str.size());
   if (len == 0)
     return;
-  if (str.size() < pos + len)
+  if (str.size() - pos < len)
     throw bad_decode(F("need %d bytes to decode '%s' at %d, only have %d")
                      % len % name % pos % (str.size() - pos));
 }
@@ -41,14 +39,12 @@ require_bytes(string_queue const & str,
               size_t len,
               std::string const & name)
 {
-  // if you've gone past the end of the buffer, there's a logic error,
-  // and this program is not safe to keep running. shut down.
-  I(pos < str.size() || (pos == str.size() && len == 0));
-  // otherwise make sure there's room for this decode operation, but
-  // use a recoverable exception type.
+  // pos *beyond* the end is a real logic error; pos==end with len>0 is merely
+  // truncated input and must be a recoverable (bad_decode) error, not an abort.
+  I(pos <= str.size());
   if (len == 0)
     return;
-  if (str.size() < pos + len)
+  if (str.size() - pos < len)
     throw bad_decode(F("need %d bytes to decode '%s' at %d, only have %d")
                      % len % name % pos % (str.size() - pos));
 }
@@ -71,8 +67,8 @@ try_extract_datum_uleb128(std::string const & in,
         return false;
       T curr = widen<T,u8>(in[pos]);
       ++pos;
-      out |= ((static_cast<u8>(curr)
-               & static_cast<u8>(0x7f)) << shift);
+      out |= ((curr
+               & static_cast<T>(0x7f)) << shift);
       bool finished = ! static_cast<bool>(static_cast<u8>(curr)
                                           & static_cast<u8>(0x80));
       if (finished)
@@ -107,8 +103,8 @@ try_extract_datum_uleb128(string_queue const & in,
         return false;
       T curr = widen<T,u8>(in[pos]);
       ++pos;
-      out |= ((static_cast<u8>(curr)
-               & static_cast<u8>(0x7f)) << shift);
+      out |= ((curr
+               & static_cast<T>(0x7f)) << shift);
       bool finished = ! static_cast<bool>(static_cast<u8>(curr)
                                           & static_cast<u8>(0x80));
       if (finished)

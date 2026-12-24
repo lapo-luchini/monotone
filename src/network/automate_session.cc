@@ -162,7 +162,9 @@ bool automate_session::do_work(transaction_guard & /* guard */,
         vector<pair<string, string> > headers;
         cmd_in->read_automate_headers_reply_cmd(headers);
 
-        I(output_stream);
+        E(output_stream != NULL, origin::network,
+          F("unexpected automate reply/packet netcmd on a "
+            "server-side connection"));
         output_stream->write_headers(headers);
 
         send_command();
@@ -200,7 +202,9 @@ bool automate_session::do_work(transaction_guard & /* guard */,
         string packet_data;
         cmd_in->read_automate_packet_cmd(command_num, stream, packet_data);
 
-        I(output_stream);
+        E(output_stream != NULL, origin::network,
+          F("unexpected automate reply/packet netcmd on a "
+            "server-side connection"));
 
         if (stream == 'm')
             (*output_stream) << packet_data;

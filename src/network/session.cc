@@ -182,6 +182,26 @@ bool session::do_work(transaction_guard & guard)
           if (!armed)
             return true;
           armed = false;
+
+          // Handshake netcmds are directional: a server must only act on the
+          // client-role requests, and a client only on the server-role
+          // replies.  Acting on the wrong one -- or on any of these before our
+          // 'wrapped' sub-session has been created -- dereferences a null
+          // pointer (usher/confirm on a server) or asserts.  Reject as a
+          // recoverable protocol error instead of crashing the whole daemon.
+          {
+            netcmd_code const code = cmd_in.get_cmd_code();
+            bool const client_handles =
+              (code == usher_cmd || code == hello_cmd || code == confirm_cmd);
+            bool const server_handles =
+              (code == usher_reply_cmd || code == anonymous_cmd ||
+               code == auth_cmd || code == automate_cmd);
+            if ((client_handles && voice != client_voice) ||
+                (server_handles && voice != server_voice))
+              throw bad_decode(F("unexpected netcmd code %d during handshake")
+                               % static_cast<int>(code));
+          }
+
           switch (cmd_in.get_cmd_code())
             {
             case usher_cmd:
@@ -328,6 +348,11 @@ bool session::do_work(transaction_guard & guard)
 
             case confirm_cmd:
               {
+                // A server-sent confirm is only valid after we processed the
+                // server's hello (which performs the known-servers key check).
+                // Otherwise a malicious server/MITM could skip that check.
+                if (use_transport_auth && !received_remote_key)
+                  throw bad_decode(F("received 'confirm' before 'hello'"));
                 authenticated = true; // maybe?
                 completed_hello = true;
                 wrapped->accept_service();
