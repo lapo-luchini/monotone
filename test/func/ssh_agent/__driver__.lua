@@ -77,7 +77,9 @@ function cleanup()
    check({"kill", os.getenv("SSH_AGENT_PID")}, 0, false, false)
 end
 
-check({"ssh-agent"}, 0, true, false)
+-- by default, OpenSSH 10.1 and newer create the socket below $HOME, but the
+-- path to the test directory can be too long for that.
+check({"ssh-agent", "-a", "agent.sock"}, 0, true, false)
 for line in io.lines("stdout") do
    for k, v in string.gmatch(line, "([%w_]+)=([%w/%.-_]+)") do
       set_env(k, v)
