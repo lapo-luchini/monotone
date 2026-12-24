@@ -23,8 +23,8 @@ namespace constants
   // constants.cc, which also has some static assertions to make sure
   // everything is consistent.
 
-  // number of bits in an RSA key we use
-  std::size_t const keylen = 1024;
+  // number of bits in the RSA keys we generate; others can be used as well
+  std::size_t const keylen = 4096;
 
   // number of characters in a SHA1 id
   std::size_t const idlen = 40;

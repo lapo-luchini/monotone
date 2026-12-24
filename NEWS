@@ -54,6 +54,21 @@ XXX XXX XX XX XX XX UTC XXXX
           such special files is still prohibited.  In the output of
           'automate inventory' these have an 'fs_type' of "special".
 
+        Cryptography
+
+        - 'genkey' and 'automate generate_key' now create RSA keys with
+          4096 rather than 1024 bits.  Older versions of monotone work
+          with the new keys as well (tested with 1.0 and 1.1), as the
+          key size has never been restricted.
+
+          Existing keys and signatures remain valid.  Recommendations
+          on how best to replace existing keys will follow after this
+          release.
+
+        - Monotone still uses SHA-1 to identify files and revisions, and
+          in signatures.  Changing the hash function is not part of this
+          release, but will be evaluated after it.
+
         Security related changes
 
         - Unexpected or truncated network messages no longer terminate
