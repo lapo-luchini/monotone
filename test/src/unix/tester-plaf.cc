@@ -17,6 +17,7 @@
 #include <sys/wait.h>
 #include <cerrno>
 #include <fcntl.h>
+#include <poll.h>
 #include <csignal>
 #include <cstdint>
 #include <cstdlib>
@@ -245,10 +246,13 @@ bool running_as_root()
 // 2. We know that this is the case because we observe, in the MAKEFLAGS
 //    environment variable, a construct similar to:
 //
-//       --jobserver-fds=R,W -j
+//       -jN --jobserver-auth=R,W
 //
 //    where R and W are integers specifying the read and write ends of
-//    the jobserver communication pipe.  If we do not observe any such
+//    the jobserver communication pipe.  Before version 4.2, the option
+//    was called --jobserver-fds.  Since version 4.4, it usually is
+//    --jobserver-auth=fifo:PATH, where PATH is a named pipe which we
+//    have to open ourselves.  If we do not observe any such
 //    construct, we run in serial mode (this is actually implemented
 //    by creating a pipe ourselves, not writing anything to it, and
 //    proceeding as described below).
@@ -278,8 +282,11 @@ bool running_as_root()
 //    d. If the set of currently running jobs is nonempty, read one
 //       byte in blocking mode from the duplicate fd.  If this returns
 //       1, proceed to step e.  If it returns -1 and errno is either
-//       EINTR or EBADF, go back to step b.  Abort on any other return
-//       and/or errno value.
+//       EINTR or EBADF, go back to step b.  The pipe may be in
+//       nonblocking mode (since Make 4.3), and we must not change that,
+//       as we share it with Make.  So, if errno is EAGAIN, poll() the
+//       duplicate fd, and then go back to step b.  Abort on any other
+//       return and/or errno value.
 //
 //    e. We have a token! Fork.  In the child, close both sides of the
 //       jobserver pipe, and the duplicate, and then invoke the job.
@@ -324,11 +331,23 @@ static bool acquire_token()
     }
 
   char dummy;
-  int n = read(jobsvr_read_dup, &dummy, 1);
+  int const fd = jobsvr_read_dup;
+  int n = read(fd, &dummy, 1);
   if (n == 1)
     {
       tokens_held++;
       return false;
+    }
+  else if (n == -1 && (errno == EAGAIN || errno == EWOULDBLOCK))
+    {
+      // If the signal handler closes fd before poll() is reached, it returns
+      // immediately.
+      struct pollfd pfd;
+      pfd.fd = fd;
+      pfd.events = POLLIN;
+      pfd.revents = 0;
+      poll(&pfd, 1, -1);
+      return true;
     }
   else
     {
@@ -346,6 +365,21 @@ static void release_token()
     }
   I(tokens_held > 0);
   tokens_held--;
+}
+
+// Open the named pipe of a job server.  Make holds both ends of it open, so
+// this doesn't block.
+void open_jobserver_fifo(string const & path, int & jread, int & jwrite)
+{
+  jread = open(path.c_str(), O_RDONLY);
+  jwrite = jread == -1 ? -1 : open(path.c_str(), O_WRONLY);
+  if (jwrite == -1)
+    {
+      W(F("jobserver unavailable: using -j1: %s") % os_strerror(errno));
+      if (jread != -1)
+        close(jread);
+      jread = -1;
+    }
 }
 
 // Set up the above static variables appropriately, given the arguments

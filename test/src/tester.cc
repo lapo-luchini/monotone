@@ -728,11 +728,14 @@ int_int_option(char const * arg, char const * opt, int & val1, int & val2)
 
 // Extract parallelization-related options from MFLAGS.  We can rely on
 // Make to pass these arguments in a particular form:
-// -j [N]   no more than N parallel jobs (absent = no limit)
+// -j[N]    no more than N parallel jobs (absent = no limit); older
+//          versions put a space before N
 // -l [N]   no more jobs if the system load average rises above N
 //          (absent = no limit) (not supported except with no N)
-// --jobserver-fds=M,N  talk to a job server on fds M and N to limit
-//                      concurrency
+// --jobserver-auth=M,N        talk to a job server on fds M and N to limit
+//                             concurrency (--jobserver-fds before Make 4.2)
+// --jobserver-auth=fifo:PATH  the same, using a named pipe (since Make 4.4)
+// With a job server, N is only informative.
 // Anything else in MFLAGS is ignored.
 // The first word in MFLAGS should have a dash prepended to it unless it
 // already has one.
@@ -756,6 +759,8 @@ parse_makeflags(char const * mflags,
   if (mf[0][0] != '-')
     mf[0] = string("-") + mf[0];
 
+  string const fifo_opt("--jobserver-auth=fifo:");
+  bool jobserver = false;
   int jxx = 0;
   for (vector<string>::const_iterator i = mf.begin(); i != mf.end(); i++)
     {
@@ -795,12 +800,21 @@ parse_makeflags(char const * mflags,
               i--;
             }
         }
-      else if (int_int_option(i->c_str(), "--jobserver-fds=", jread, jwrite))
-        0;
+      else if (int_option(i->c_str(), "-j", 0, jxx))
+        /* no action required */;
+      else if (int_int_option(i->c_str(), "--jobserver-fds=", jread, jwrite)
+               || int_int_option(i->c_str(), "--jobserver-auth=",
+                                 jread, jwrite))
+        jobserver = true;
+      else if (i->compare(0, fifo_opt.size(), fifo_opt) == 0)
+        {
+          open_jobserver_fifo(i->substr(fifo_opt.size()), jread, jwrite);
+          jobserver = true;
+        }
     }
 
   // do not permit -j in MAKEFLAGS to override -j on the command line.
-  if (jxx != 0 && jobs == 0)
+  if (jxx != 0 && jobs == 0 && !jobserver)
     jobs = jxx;
 }
 
@@ -835,7 +849,7 @@ parse_command_line(int argc, char const * const * argv,
           if (i+1 < argc)
             try
               {
-                jxx = lexical_cast<int>(argv[i]);
+                jxx = lexical_cast<int>(argv[i+1]);
                 if (jxx <= 0)
                   {
                     W(F("-j %d makes no sense, option ignored") % jxx);

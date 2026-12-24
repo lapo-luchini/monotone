@@ -86,6 +86,7 @@ void run_tests_in_children(test_enumerator const & next_test,
                            std::string const & testfile,
                            std::string const & firstdir);
 void prepare_for_parallel_testcases(int, int, int);
+void open_jobserver_fifo(std::string const & path, int & jread, int & jwrite);
 
 // These functions are actually in tester.cc but are used by tester-plaf.cc.
 void do_remove_recursive(std::string const & dir);

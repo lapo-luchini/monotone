@@ -142,6 +142,10 @@ bool running_as_root()
 // the C runtime instead of with WaitForMultipleObjects and other kernel
 // primitives, you will suffer the curse of the vengeful ghost of Dave Cutler.
 
+void open_jobserver_fifo(string const &, int &, int &)
+{
+}
+
 void prepare_for_parallel_testcases(int jobs, int, int)
 {
   if (jobs != 1)
