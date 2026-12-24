@@ -38,8 +38,9 @@ XXX XXX XX XX XX XX UTC XXXX
           can be customized with the new Lua hook 'get_output_color'.
 
         - Commands which possibly print a lot, like 'log', 'diff' or
-          'list', now pipe their output through the pager 'less' by
-          default on smart terminals.  These commands have a new option
+          'list', now pipe their output through a pager by default on
+          smart terminals: the one in the environment variable PAGER, or
+          else 'less' or 'more'.  These commands have a new option
           '--no-pager' to disable it.  So far, this feature is not
           available on Windows, either.
 
@@ -81,6 +82,9 @@ XXX XXX XX XX XX XX UTC XXXX
         - An invalid memory access when iterating over the files of a
           revision has been fixed.  It crashed monotone on systems
           using the musl C library, like Alpine Linux.
+
+        - 'mtn rename' with an empty destination, and 'mtn git_export'
+          with an empty changelog, no longer access invalid memory.
 
         - The completion for bash works with bash-completion 2.12 and
           newer.
