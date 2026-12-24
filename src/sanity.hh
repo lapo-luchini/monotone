@@ -401,6 +401,7 @@ protected:
   void gasp_head(std::string & out) const;
   void gasp_body(const std::string & objstr, std::string & out) const;
 public:
+  virtual ~MusingBase() = default;
   virtual void gasp(std::string & out) const = 0;
 };
 
