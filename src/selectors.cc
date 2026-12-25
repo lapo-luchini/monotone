@@ -88,20 +88,43 @@ public:
 };
 class key_selector : public selector
 {
-  key_identity_info identity;
+  set<key_id> ids;
 public:
   key_selector(string const & arg, lua_hooks & lua, project_t & project)
   {
     E(!arg.empty(), origin::user,
       F("the key selector k: must not be empty"));
 
-    project.get_key_identity(lua,
-                             external_key_name(arg, origin::user),
-                             identity);
+    // names are not unique, e.g. after replacing a key: use all of them
+    vector<key_id> all = project.db.get_key_ids();
+    for (vector<key_id>::const_iterator i = all.begin(); i != all.end(); ++i)
+      {
+        key_identity_info identity;
+        identity.id = *i;
+        project.complete_key_identity_from_id(lua, identity);
+        if (identity.official_name() == arg)
+          ids.insert(*i);
+      }
+
+    if (ids.empty())
+      {
+        // a hash, or an error
+        key_identity_info identity;
+        project.get_key_identity(lua,
+                                 external_key_name(arg, origin::user),
+                                 identity);
+        ids.insert(identity.id);
+      }
   }
   virtual set<revision_id> complete(project_t & project)
   {
-    return project.db.select_key(identity.id);
+    set<revision_id> result;
+    for (set<key_id>::const_iterator i = ids.begin(); i != ids.end(); ++i)
+      {
+        set<revision_id> found = project.db.select_key(*i);
+        result.insert(found.begin(), found.end());
+      }
+    return result;
   }
 };
 class branch_selector : public selector

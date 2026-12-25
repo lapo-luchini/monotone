@@ -48,3 +48,23 @@ selmap("k:tester@test.net", {REV1})
 selmap("k:custom_name@test.net", {REV2})
 selmap("k:" .. hash, {REV2})
 
+-- names of keys are not unique: the name selects the revisions of all of them,
+-- the hash only those of one
+function key_hash(size)
+  check(mtn("ls", "keys", "tester@test.net"), 0, true, false)
+  local _, _, h = string.find(readfile("stdout"), "(%x+) rsa%-" .. size)
+  check(h ~= nil)
+  return h
+end
+
+check(mtn("genkey", "tester@test.net", "--force-duplicate-key"), 0, false, false, "\n\n")
+old = key_hash("1024")
+new = key_hash("4096")
+writefile("testfile", "more stuff")
+check(mtn("commit", "-k", new, "-m", "test"), 0, false, false)
+REV3=base_revision()
+
+selmap("k:tester@test.net", {REV1, REV3})
+selmap("k:" .. old, {REV1})
+selmap("k:" .. new, {REV3})
+selmap("k:custom_name@test.net", {REV2})
