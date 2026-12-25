@@ -1306,22 +1306,22 @@ the correct key was generated. For example, Jim might see this:
 $ mtn list keys
 
 [public keys]
-398cb10dcd4fadf4f7849a3734b626a83e0bb2ae jim@@juicebot.co.jp   (*)
+398cb10dcd4fadf4f7849a3734b626a83e0bb2ae rsa-4096 jim@@juicebot.co.jp   (*)
 (*) - only in /home/jim/.monotone/keys/
 
 
 [private keys]
-398cb10dcd4fadf4f7849a3734b626a83e0bb2ae jim@@juicebot.co.jp
+398cb10dcd4fadf4f7849a3734b626a83e0bb2ae rsa-4096 jim@@juicebot.co.jp
 
 @end group
 @end smallexample
 
-The hexadecimal string printed out before each key name is a
+The hexadecimal string at the start of each line is a
 @emph{fingerprint} of the key, and can be used to verify that the key
 you have stored under a given name is the one you intended to
 store. Monotone will never permit one keystore to store two keys with
 the same fingerprint, however distincts keys with equal names
-are possible.
+are possible. The fingerprint is followed by the type and size of the key.
 
 This output shows one private and one public key stored under the name
 @code{jim@@juicebot.co.jp}, so it indicates that Jim's key-pair has been
@@ -2693,6 +2693,7 @@ familiarize yourself with its operation.
 @menu
 * Other Transports::            Using netsync over SSH, or other transports.
 * Server Security::             What to consider before running a server.
+* Replacing a Key::             Moving to a new, stronger key.
 * Selectors::                   Selecting revisions by certificate.
 * Restrictions::                Limit workspace changes to specified files.
 * Scripting::                   Running monotone from other programs.
@@ -2776,7 +2777,7 @@ hooks @code{get_netsync_connect_command} and
 @ref{Netsync Transport Hooks}.
 
 @page
-@node    Server Security, Selectors, Other Transports, Advanced Uses
+@node    Server Security, Replacing a Key, Other Transports, Advanced Uses
 @section Server Security
 
 Think twice before making @command{mtn serve} reachable from an open
@@ -2819,7 +2820,69 @@ Keep monotone and the libraries it uses up to date.
 @end itemize
 
 @page
-@node    Selectors, Restrictions, Server Security, Advanced Uses
+@node    Replacing a Key, Selectors, Server Security, Advanced Uses
+@section Replacing a Key
+
+Monotone 1.1 and earlier generated @sc{rsa} keys with 1024 bits, which is
+considered too short nowadays. Newer versions generate keys with 4096 bits.
+Old keys continue to work, but you may want to replace yours. The new key can
+have the same name, because monotone tells keys apart by their hashes. The
+command @command{mtn list keys} shows the hash and the size of each key.
+
+@enumerate
+@item
+Generate the new key. The option permits another key with the same name:
+
+@smallexample
+@group
+$ mtn --force-duplicate-key genkey jim@@juicebot.co.jp
+@end group
+@end smallexample
+
+At the end, this lists the hashes of all your keys with this name. You will
+need them in the next steps.
+
+@item
+Commit as usual. If several of your keys have the same name, monotone uses the
+strongest one, which is the new one here.
+
+Only if you have specified the hash of the old key in this workspace before,
+monotone remembers it. In this case, add @option{--key=jim@@juicebot.co.jp}
+once.
+
+@item
+The server does not know your new key yet, and would reject it. Therefore, push
+with the old one once more:
+
+@smallexample
+@group
+$ mtn push --key=@var{oldhash}
+@end group
+@end smallexample
+
+This transfers your new public key to the server, along with the revisions
+signed by it.
+
+@item
+Ask the administrator of the server to replace the old hash with the new one in
+@file{write-permissions}, and in @file{read-permissions} if necessary. The
+server does not need to be restarted.
+@end enumerate
+
+Do not use @command{mtn dropkey} on the old key: its public half has to stay in
+your database, because it is still needed to verify your old signatures.
+
+The permission files may also contain names of keys instead of hashes, but a
+name permits every key with this name which is known to the server. Therefore,
+hashes are preferable. Commands which modify or export a key, like
+@command{mtn dropkey} or @command{mtn pubkey}, also need the hash if several of
+your keys have the same name.
+
+The selector @code{k:jim@@juicebot.co.jp} matches revisions signed by any key
+with this name, so it finds your old and your new ones (see @ref{Selectors}).
+
+@page
+@node    Selectors, Restrictions, Replacing a Key, Advanced Uses
 @section Selectors
 
 Revisions can be specified on the monotone command line, precisely, by
@@ -2881,6 +2944,11 @@ Uses selector type @code{k}. For example, @code{k:graydon@@pobox.com} matches
 all revisions where at least one cert was signed by the key
 @code{graydon@@pobox.com}.  Instead of the key's given name, the local
 name or the full hash ID of the key can be specified as well.
+
+If several keys have the same name, this matches the revisions signed by any
+of them.  Beware that everybody can create a key with any name: a match for a
+name does not prove who signed a revision.  Whenever this matters, use the hash
+of the key, which matches this key only.
 @item Branch selection
 Uses selector type @code{b}. For example, @code{b:net.venge.monotone} matches
 @code{branch} certs where the cert value is @code{net.venge.monotone}.
@@ -4806,7 +4874,9 @@ monotone determines the key to use as follows:
 
 @enumerate
 @item
-If @option{--key} is given, that is the key.
+If @option{--key} is given, that is the key.  If this is a name and several
+keys in the keydir have it, the strongest one is used; it is an error if there
+is no single strongest one.  The same applies to the names below.
 
 @item
 If @var{key} is given in @file{_MTN/options}, that is the key.
@@ -4828,7 +4898,8 @@ If any of the aforementioned hooks returns non-nil, the return value
 is the name of the key.
 
 @item
-If there is only one key in the keydir, that is the key.
+If there is only one key in the keydir, that is the key.  If there are several
+with the same name, and none with another one, the strongest one is used.
 
 @item
 Otherwise there is no key; an error occurs.
@@ -6246,8 +6317,10 @@ is given).
 @command{ls keys} is an alias for @command{list keys}.
 
 These commands list @sc{rsa} keys held in your keystore and current database.
-They do not print out any cryptographic information; they simply list the
-names of public and private keys you have on hand.
+They simply list the hash, the type and size (like @samp{rsa-4096}) and the
+name of each public and private key you have on hand. If colored output is
+enabled (see @option{@ref{--colorize}}), the type is shown in green for keys
+which are at least as strong as those @command{mtn genkey} creates.
 
 If @var{pattern} is provided, it is used as a glob to limit the keys
 listed. Otherwise all keys in your database are listed.
@@ -6607,7 +6680,13 @@ that were dropped.
 This command generates an @sc{rsa} public/private key pair, using a
 system random number generator, and stores it in your keystore under
 the key name @var{keyid.keyhash}.  The key's hash is printed out after
-the key has been created.
+the key has been created.  Very old versions of monotone did not include
+the hash in the names of these files; whenever monotone stores a key, it
+renames such files accordingly.
+
+By default, this command refuses to create a key with the name of an existing
+one.  With @option{--force-duplicate-key} it does so, and lists all your keys
+with this name.  See @ref{Replacing a Key}.
 
 The private half of the key is stored in an encrypted form, so that
 anyone who can read your keystore cannot extract your private key and
@@ -9312,6 +9391,8 @@ None.
 
 @itemize
 @item
+13.2 -- added the "key_type" and "key_size" items
+@item
 11.0 -- Instead of having a "name" item, there are
 "given_name" and "local_name" items.
 @item
@@ -9335,17 +9416,23 @@ Print all keys in basic_io format.
       local_name "tbrownaw@gmail.com"
  public_location "database" "keystore"
 private_location "keystore"
+        key_type "rsa"
+        key_size "1024"
 
            hash [3ac4afcd86af28413b0a23b7d22b9401e15027fc]
-      given_name "tomfa@debian.org"
-      local_name "tomfa@debian.org"
+     given_name "tomfa@debian.org"
+     local_name "tomfa@debian.org"
 public_location "database"
+       key_type "rsa"
+       key_size "1024"
 
             hash [115fdc73d87a5e9901d018462b21a1f53eca33a1]
       given_name "underwater@fishtank.net"
       local_name "underwater@fishtank.net"
  public_location "keystore"
 private_location "keystore"
+        key_type "rsa"
+        key_size "4096"
 
 @end verbatim
 
@@ -9358,6 +9445,9 @@ the private key does not exist, then the private_hash and
 private_location items will be absent. given_name is the name provided
 when the key was created, and local_name is the name returned by the
 @code{@ref{get_local_key_name}} hook.
+
+key_type is the algorithm of the key in lower case, and key_size is its size
+in bits. Both are absent if the key can't be decoded.
 
 The keys are ordered by hash value.
 
@@ -12007,7 +12097,7 @@ string leaves the respective choice to monotone.
 @var{purpose} can be one of @samp{normal}, @samp{add}, @samp{branch},
 @samp{change}, @samp{comment}, @samp{encloser}, @samp{graph},
 @samp{hint}, @samp{important}, @samp{remove}, @samp{rename},
-@samp{rev_header}, @samp{rev_id} or @samp{separator}.
+@samp{rev_header}, @samp{rev_id}, @samp{separator} or @samp{strong_key}.
 
 For example, to show added lines in blue and keep the default colors for
 everything else:
