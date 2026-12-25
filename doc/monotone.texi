@@ -2867,6 +2867,33 @@ signed by it.
 Ask the administrator of the server to replace the old hash with the new one in
 @file{write-permissions}, and in @file{read-permissions} if necessary. The
 server does not need to be restarted.
+
+@item
+As long as you have several keys with the same name, monotone tells you which
+one it uses. Once all servers accept the new key, there are two ways to avoid
+this message. Either move the file with the old key out of the keystore, for
+example to a subdirectory, which monotone ignores:
+
+@smallexample
+@group
+$ mkdir ~/.monotone/keys/old
+$ mv ~/.monotone/keys/jim@@juicebot.co.jp.@var{oldhash} ~/.monotone/keys/old/
+@end group
+@end smallexample
+
+Or keep both keys, and specify the new one in your @file{monotonerc}, with the
+hooks @code{@ref{get_branch_key}} and @code{@ref{get_netsync_client_key}}:
+
+@smallexample
+@group
+function get_branch_key(branch)
+  return "@var{newhash}"
+end
+function get_netsync_client_key(server, include, exclude)
+  return "@var{newhash}"
+end
+@end group
+@end smallexample
 @end enumerate
 
 Do not use @command{mtn dropkey} on the old key: its public half has to stay in
