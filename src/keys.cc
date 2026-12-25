@@ -10,6 +10,10 @@
 #include "base.hh"
 #include <cstring>
 
+#include "botan_glue.hh"
+#include <botan/data_src.h>
+#include <botan/x509_key.h>
+
 #include "keys.hh"
 #include "sanity.hh"
 #include "constants.hh"
@@ -24,8 +28,10 @@
 #include "database.hh"
 #include "uri.hh"
 #include "globish.hh"
+#include "lexical_cast.hh"
 #include "network/connection_info.hh"
 
+using std::shared_ptr;
 using std::string;
 using std::vector;
 using std::memset;
@@ -225,6 +231,36 @@ key_hash_code(key_name const & ident,
   data tdat(ident() + ":" + remove_ws(encode_base64(pub)()),
             origin::internal);
   return key_id(calculate_ident(tdat));
+}
+
+bool
+get_key_type(rsa_pub_key const & pub, string & algo, size_t & bits)
+{
+  try
+    {
+      Botan::DataSource_Memory ds(pub());
+      shared_ptr<Botan::Public_Key> key(Botan::X509::load_key(ds));
+      algo = lowercase(key->algo_name());
+      bits = key->key_length();
+      return true;
+    }
+  catch (std::exception const & e)
+    {
+      L(FL("cannot decode public key: %s") % e.what());
+      return false;
+    }
+}
+
+string
+describe_key_type(rsa_pub_key const & pub, size_t & bits)
+{
+  string algo;
+  if (!get_key_type(pub, algo, bits))
+    {
+      bits = 0;
+      return _("invalid");
+    }
+  return algo + "-" + lexical_cast<string>(bits);
 }
 
 // helper to compare if two keys have the same hash

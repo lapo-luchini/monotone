@@ -1635,6 +1635,9 @@ function get_output_color(purpose)
       -- attributes set in cset summaries
       set = { fg = "green", bg = "", style = "" },
 
+      -- type of keys at least as strong as new ones, in 'ls keys'
+      strong_key = { fg = "green", bg = "", style = "" },
+
 	  -- attributes cleared in cset summaries
       unset = { fg = "red", bg = "", style = "" }
    }

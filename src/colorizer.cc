@@ -57,6 +57,8 @@ string colorizer::purpose_to_name(colorizer::purpose const p) const
       return "rev_id";
     case separator:
       return "separator";
+    case strong_key:
+      return "strong_key";
 
     default:
       I(false); // should never get here
@@ -161,6 +163,7 @@ colorizer::colorizer(bool enable, lua_hooks & lh)
       colormap.insert(map_output_color(rev_header));
       colormap.insert(map_output_color(rev_id));
       colormap.insert(map_output_color(separator));
+      colormap.insert(map_output_color(strong_key));
     }
 }
 

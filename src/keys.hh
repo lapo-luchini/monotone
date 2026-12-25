@@ -74,6 +74,16 @@ key_id
 key_hash_code(key_name const & ident,
               rsa_pub_key const & pub);
 
+// Gets algorithm (in lower case, like "rsa") and size of a public key. Keys
+// may come from the network: returns false if this one can't be decoded.
+bool
+get_key_type(rsa_pub_key const & pub, std::string & algo, size_t & bits);
+
+// Describes algorithm and size of a public key for display, like "rsa-4096".
+// BITS is 0 if it can't be decoded.
+std::string
+describe_key_type(rsa_pub_key const & pub, size_t & bits);
+
 bool
 keys_match(key_name const & id1,
            rsa_pub_key const & key1,

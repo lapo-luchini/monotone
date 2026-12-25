@@ -21,9 +21,12 @@
 #include "cert.hh"
 #include "charset.hh"
 #include "cmd.hh"
+#include "colorizer.hh"
+#include "constants.hh"
 #include "roster.hh"
 #include "database.hh"
 #include "globish.hh"
+#include "lexical_cast.hh"
 #include "keys.hh"
 #include "key_store.hh"
 #include "restrictions.hh"
@@ -48,6 +51,8 @@ using std::copy;
 using std::ostream;
 using std::string;
 using std::vector;
+
+using boost::lexical_cast;
 
 CMD_GROUP(list, "list", "ls", CMD_REF(informative),
           N_("Shows database objects"),
@@ -77,14 +82,23 @@ namespace {
 
     return out;
   }
-  string format_key_for_ls_keys(key_identity_info const & info)
+  string format_key_for_ls_keys(key_identity_info const & info,
+                                rsa_pub_key const & pub,
+                                colorizer const & color)
   {
     string out;
 
     hexenc<id> hexid;
     encode_hexenc(info.id.inner(), hexid);
 
+    size_t bits;
+    string type = describe_key_type(pub, bits);
+
     out += hexid();
+    out += " ";
+    // this only compares sizes, as all keys are RSA so far
+    out += color.colorize(type, bits >= constants::keylen
+                          ? colorizer::strong_key : colorizer::normal);
     out += " ";
     out += info.official_name();
     if (info.given_name != info.official_name)
@@ -311,6 +325,7 @@ CMD(duplicates, "duplicates", "", CMD_REF(list), "",
 struct key_location_info
 {
   key_identity_info identity;
+  rsa_pub_key pub;
   vector<string> public_locations;
   vector<string> private_locations;
 };
@@ -337,6 +352,7 @@ namespace {
               identity.id = *i;
               project.complete_key_identity_from_id(lua, identity);
               items[*i].identity = identity;
+              db.get_key(*i, items[*i].pub);
               items[*i].public_locations.push_back("database");
             }
         }
@@ -351,6 +367,9 @@ namespace {
           identity.id = *i;
           project.complete_key_identity_from_id(keys, lua, identity);
           items[*i].identity = identity;
+          keypair kp;
+          keys.get_key_pair(*i, kp);
+          items[*i].pub = kp.pub;
           items[*i].public_locations.push_back("keystore");
           items[*i].private_locations.push_back("keystore");
         }
@@ -360,6 +379,7 @@ namespace {
 
 CMD_PRESET_OPTIONS(keys)
 {
+  opts.colorize = have_smart_terminal();
   opts.pager = have_smart_terminal();
 }
 CMD(keys, "keys", "", CMD_REF(list), "[PATTERN]",
@@ -404,6 +424,7 @@ CMD(keys, "keys", "", CMD_REF(list), "[PATTERN]",
       matched_items = items;
     }
 
+  colorizer color(app.opts.colorize, app.lua);
   bool have_keystore_only_key = false;
   // sort key => rendered line
   map<string, string> public_rendered;
@@ -426,7 +447,8 @@ CMD(keys, "keys", "", CMD_REF(list), "[PATTERN]",
         }
       seen_aliases.insert(alias);
 
-      string rendered_basic = format_key_for_ls_keys(identity);
+      string rendered_basic = format_key_for_ls_keys(identity,
+                                                     i->second.pub, color);
       string sort_key = alias + identity.id.inner()();
 
       if (!public_locations.empty())
@@ -956,13 +978,15 @@ namespace
     symbol const local_name("local_name");
     symbol const public_location("public_location");
     symbol const private_location("private_location");
+    symbol const key_type("key_type");
+    symbol const key_size("key_size");
   }
 };
 
 // Name: keys
 // Arguments: none
 // Added in: 1.1
-// Changed in: 10.0
+// Changed in: 10.0, 13.2
 // Purpose: Prints all keys in the keystore, and if a database is given
 //   also all keys in the database, in basic_io format.
 // Output format: For each key, a basic_io stanza is printed. The items in
@@ -971,25 +995,34 @@ namespace
 //     hash - the hash of the key
 //     public_location - where the public half of the key is stored
 //     private_location - where the private half of the key is stored
+//     key_type - the algorithm of the key
+//     key_size - the size of the key in bits
 //   The *_location items may have multiple values, as shown below
 //   for public_location.
 //   If the private key does not exist, then the private_hash and
 //   private_location items will be absent.
+//   If the key can't be decoded, key_type and key_size will be absent.
 //
 // Sample output:
 //               name "tbrownaw@gmail.com"
 //               hash [475055ec71ad48f5dfaf875b0fea597b5cbbee64]
 //    public_location "database" "keystore"
 //   private_location "keystore"
+//           key_type "rsa"
+//           key_size "1024"
 //
 //              name "njs@pobox.com"
 //              hash [de84b575d5e47254393eba49dce9dc4db98ed42d]
 //   public_location "database"
+//          key_type "rsa"
+//          key_size "1024"
 //
 //               name "foo@bar.com"
 //               hash [7b6ce0bd83240438e7a8c7c207d8654881b763f6]
 //    public_location "keystore"
 //   private_location "keystore"
+//           key_type "rsa"
+//           key_size "4096"
 //
 // Error conditions: None.
 CMD_AUTOMATE(keys, "",
@@ -1017,6 +1050,14 @@ CMD_AUTOMATE(keys, "",
       stz.push_str_multi(syms::public_location, i->second.public_locations);
       if (!i->second.private_locations.empty())
         stz.push_str_multi(syms::private_location, i->second.private_locations);
+      // new items go last, as some parsers may rely on the order
+      string algo;
+      size_t bits;
+      if (get_key_type(i->second.pub, algo, bits))
+        {
+          stz.push_str_pair(syms::key_type, algo);
+          stz.push_str_pair(syms::key_size, lexical_cast<string>(bits));
+        }
       prt.print_stanza(stz);
     }
   output.write(prt.buf.data(), prt.buf.size());

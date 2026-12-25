@@ -35,6 +35,7 @@ struct colorizer {
                  rev_header,
                  rev_id,
                  separator,
+                 strong_key,
                 } purpose;
 
   colorizer(bool enable, lua_hooks & lh);
