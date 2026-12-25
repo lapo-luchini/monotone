@@ -3274,10 +3274,8 @@ database::public_key_exists(key_name const & id)
   imp->fetch(res, one_col, any_rows,
              query("SELECT id FROM public_keys WHERE name = ?")
              % text(id()));
-  I((res.size() == 1) || (res.empty()));
-  if (res.size() == 1)
-    return true;
-  return false;
+  // names of keys are not unique
+  return !res.empty();
 }
 
 void

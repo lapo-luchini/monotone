@@ -18,6 +18,13 @@ check(mtn("automate", "generate_key", "foo@bar.com", "foopass"), 1, false, false
 -- Should fail, dbkey@bar.com exists in the DB
 check(mtn("automate", "generate_key", "dbkey@bar.com", "foopass"), 1, false, false)
 
+-- Should work, then fail again with two such keys in the DB
+check(mtn("automate", "generate_key", "dbkey@bar.com", "foopass",
+          "--force-duplicate-key"), 0, false, false)
+check(mtn("automate", "generate_key", "dbkey@bar.com", "foopass",
+          "--keydir=otherkeys"), 1, false, true)
+check(qgrep("there is another key named", "stderr"))
+
 -- Should fail, missing parameters
 check(mtn("automate", "generate_key", "bar@foo.com"), 1, false, false)
 
