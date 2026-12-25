@@ -56,6 +56,7 @@ static void prep_timeout(const char *w)
 static int get_socket(int (*b_or_c)(int, const struct sockaddr *, socklen_t))
 {
   int sfd;
+  int yes = 1;
 
   /* try IPv4 first */
   {
@@ -68,6 +69,8 @@ static int get_socket(int (*b_or_c)(int, const struct sockaddr *, socklen_t))
     sfd = socket(PF_INET, SOCK_STREAM, 0);
     if (sfd >= 0)
       {
+        /* closed connections must not block the port */
+        setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
         if (b_or_c(sfd, (struct sockaddr *)&sin, sizeof sin) == 0)
           return sfd;
         close(sfd);
@@ -86,6 +89,7 @@ static int get_socket(int (*b_or_c)(int, const struct sockaddr *, socklen_t))
     sfd = socket(PF_INET6, SOCK_STREAM, 0);
     if (sfd >= 0)
       {
+        setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
         if (b_or_c(sfd, (struct sockaddr *)&sin6, sizeof sin6) == 0)
           return sfd;
         close(sfd);
@@ -154,6 +158,18 @@ static int server(void)
     {
       fprintf(stderr, "server: socket write: %s\n",
               n == 0 ? "unexpected EOF" : strerror(errno));
+      close(cfd);
+      close(sfd);
+      return 1;
+    }
+
+  /* Let the client close the connection first: on macOS, it sometimes got
+     "Connection reset by peer" instead of our reply.  */
+  n = read(cfd, &buf, 1);
+  if (n != 0)
+    {
+      fprintf(stderr, "server: waiting for EOF: %s\n",
+              n > 0 ? "unexpected data" : strerror(errno));
       close(cfd);
       close(sfd);
       return 1;
