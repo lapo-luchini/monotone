@@ -776,19 +776,19 @@ util/txt2c$(EXEEXT): util/txt2c.cc
 
 # files generated using txt2c
 src/std_hooks.cc: src/std_hooks.lua util/txt2c$(EXEEXT)
-	$(V_txt2c)./util/txt2c std_hooks $< $@
+	$(V_txt2c)./util/txt2c$(EXEEXT) std_hooks $< $@
 
 src/schema.cc: src/schema.sql util/txt2c$(EXEEXT)
-	$(V_txt2c)./util/txt2c schema $< $@
+	$(V_txt2c)./util/txt2c$(EXEEXT) schema $< $@
 
 src/package_revision.cc: src/package_revision.txt util/txt2c$(EXEEXT)
-	$(V_txt2c)./util/txt2c --strip-trailing package_revision $< $@
+	$(V_txt2c)./util/txt2c$(EXEEXT) --strip-trailing package_revision $< $@
 
 src/package_full_revision.cc: src/package_full_revision.txt util/txt2c$(EXEEXT)
-	$(V_txt2c)./util/txt2c package_full_revision $< $@
+	$(V_txt2c)./util/txt2c$(EXEEXT) package_full_revision $< $@
 
 test/src/testlib.cc: test/src/testlib.lua util/txt2c$(EXEEXT)
-	$(V_txt2c)./util/txt2c testlib $< $@
+	$(V_txt2c)./util/txt2c$(EXEEXT) testlib $< $@
 
 # Support for scripts and extras
 do_subst = sed -e 's,[@]PACKAGE_VERSION[@],$(PACKAGE_VERSION),' \

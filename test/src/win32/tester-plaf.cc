@@ -142,7 +142,7 @@ bool running_as_root()
 // the C runtime instead of with WaitForMultipleObjects and other kernel
 // primitives, you will suffer the curse of the vengeful ghost of Dave Cutler.
 
-void open_jobserver_fifo(string const &, int &, int &)
+void open_jobserver_fifo(std::string const &, int &, int &)
 {
 }
 

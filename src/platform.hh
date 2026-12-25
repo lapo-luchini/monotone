@@ -15,6 +15,7 @@
 
 #include <cstdio>
 #include <ctime>
+#include <sys/types.h> // for pid_t
 
 void read_password(std::string const & prompt, char * buf, size_t bufsz);
 void get_system_flavour(std::string & ident);
