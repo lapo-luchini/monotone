@@ -81,8 +81,19 @@ string dirname(string const & s)
 // Ensure the existence of DIR before proceeding.
 static void ensure_dir(string const & dir)
 {
-  if (get_path_status(dir) != path::directory)
-    do_mkdir(dir);
+  if (get_path_status(dir) == path::directory)
+    return;
+  try
+    {
+      do_mkdir(dir);
+    }
+  catch (std::exception const &)
+    {
+      // 'make -j check' starts several test suites at the same time, so
+      // another one may have created it in the meantime
+      if (get_path_status(dir) != path::directory)
+        throw;
+    }
 }
 
 map<string, string> orig_env_vars;
