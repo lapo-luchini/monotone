@@ -28,7 +28,8 @@ copy("diff", "stdin")
 -- patch from openBSD and possibly other BSDs as well
 -- does not automatically drop empty files / directories, see
 -- http://article.gmane.org/gmane.comp.version-control.monotone.devel/17597
-if string.match(ostype, "BSD") then
+-- The one from macOS is based on it, since macOS 13.
+if string.match(ostype, "BSD") or ostype == "Darwin" then
     check({"patch", "-p0", "-E"}, 0, false, false, true)
     check(not exists("dir/file"))
 else
