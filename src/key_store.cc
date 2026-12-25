@@ -9,6 +9,7 @@
 // PURPOSE.
 
 #include "base.hh"
+#include <set>
 #include <sstream>
 
 #include "botan_glue.hh"
@@ -42,6 +43,7 @@ using std::istringstream;
 using std::map;
 using std::ostringstream;
 using std::pair;
+using std::set;
 using std::shared_ptr;
 using std::string;
 using std::unique_ptr;
@@ -74,8 +76,10 @@ struct key_store_state
   string const ssh_sign_mode;
   bool non_interactive;
   bool have_read;
+  system_path file_being_read; // only set by maybe_read_key_dir
   lua_hooks & lua;
   key_map keys;
+  map<key_id, system_path> files_read; // where the keys came from
 
   // These are used to cache keys and signers (if the hook allows).
   map<key_id, shared_ptr<RSA_PrivateKey> > privkey_cache;
@@ -101,7 +105,9 @@ struct key_store_state
   void get_key_file(key_id const & ident, key_name const & name,
                     system_path & file);
   void get_old_key_file(key_name const & name, system_path & file);
+  bool file_holds_only(system_path const & file, key_id const & ident);
   void write_key(full_key_info const & info);
+  void rename_old_key_files();
   void maybe_read_key_dir();
   shared_ptr<RSA_PrivateKey> decrypt_private_key(key_id const & id,
                                                  bool force_from_user = false);
@@ -164,6 +170,7 @@ namespace
       E(kss.put_key_pair_memory(full_key_info(ident, key_info(name, kp))),
         origin::system,
         F("key store has multiple copies of the key with id %s") % ident);
+      kss.files_read.insert(make_pair(ident, kss.file_being_read));
 
       L(FL("successfully read key pair %s from key store") % ident);
     }
@@ -226,10 +233,12 @@ key_store_state::maybe_read_key_dir()
        i != key_files.end(); ++i)
     {
       L(FL("reading keys from file '%s'") % (*i));
+      file_being_read = *i;
       istringstream is(read_data(*i)());
       if (read_packets(is, kr) == 0)
         W(F("ignored invalid key file '%s' in key store") % (*i) );
     }
+  file_being_read = system_path();
 }
 
 void
@@ -344,9 +353,8 @@ key_store_state::get_key_file(key_id const & ident,
                                   origin::internal);
 }
 
-void
-key_store_state::get_old_key_file(key_name const & name,
-                                  system_path & file)
+static string
+get_old_key_file_name(key_name const & name)
 {
   // filename is the keypair id, except that some characters can't be put in
   // filenames (especially on windows).
@@ -354,9 +362,61 @@ key_store_state::get_old_key_file(key_name const & name,
   for (unsigned int i = 0; i < leaf.size(); ++i)
     if (leaf.at(i) == '+')
       leaf.at(i) = '_';
+  return leaf;
+}
 
-  file = key_dir / path_component(leaf, origin::internal);
+void
+key_store_state::get_old_key_file(key_name const & name,
+                                  system_path & file)
+{
+  file = key_dir / path_component(get_old_key_file_name(name),
+                                  origin::internal);
+}
 
+namespace
+{
+  // Collects what is needed to decide whether a key file may be replaced.
+  struct key_file_inspector : public packet_consumer
+  {
+    set<key_id> idents;
+    bool old_format;
+    key_file_inspector() : old_format(false) {}
+    virtual void consume_file_data(file_id const & /* ident */,
+                                   file_data const & /* dat */) {}
+    virtual void consume_file_delta(file_id const & /* id_old */,
+                                    file_id const & /* id_new */,
+                                    file_delta const & /* del */) {}
+    virtual void consume_revision_data(revision_id const & /* ident */,
+                                       revision_data const & /* dat */) {}
+    virtual void consume_revision_cert(cert const & /* t */) {}
+    virtual void consume_public_key(key_name const & /* ident */,
+                                    rsa_pub_key const & /* k */) {}
+    virtual void consume_key_pair(key_name const & name,
+                                  keypair const & kp)
+    { idents.insert(key_hash_code(name, kp.pub)); }
+    virtual void consume_old_private_key(key_name const & /* ident */,
+                                         old_arc4_rsa_priv_key const & /* k */)
+    { old_format = true; }
+  };
+}
+
+// Whether FILE holds the key pair IDENT and nothing else, so that nothing is
+// lost if it gets replaced or deleted once that key is stored.
+bool
+key_store_state::file_holds_only(system_path const & file,
+                                 key_id const & ident)
+{
+  key_file_inspector insp;
+  istringstream is(read_data(file)());
+  if (read_packets(is, insp) != 1)
+    return false;
+
+  // The id of a key in the old format is not known without decrypting it. The
+  // only one known to be the same is the one we are just converting.
+  if (insp.old_format)
+    return file == file_being_read;
+
+  return insp.idents.find(ident) != insp.idents.end();
 }
 
 void
@@ -369,6 +429,10 @@ key_store_state::write_key(full_key_info const & info)
 
   system_path file;
   get_key_file(info.first, info.second.first, file);
+  E(!file_exists(file) || file_holds_only(file, info.first), origin::user,
+    F("file '%s' already exists, but does not hold the key %s; "
+      "not overwriting it")
+    % file % info.first);
 
   // Make sure the private key is not readable by anyone other than the user.
   L(FL("writing key '%s' to file '%s' in dir '%s'")
@@ -377,8 +441,44 @@ key_store_state::write_key(full_key_info const & info)
 
   system_path old_file;
   get_old_key_file(info.second.first, old_file);
-  if (file_exists(old_file))
+  // The old name has no hash: this may well be another key of the same name.
+  if (file_exists(old_file) && file_holds_only(old_file, info.first))
     delete_file(old_file);
+}
+
+// Old versions named the files after the key only, without the hash. Names of
+// keys are not unique, so give these files their current name. This is only
+// called when storing a key, as commands which just read keys should not modify
+// the key store. Files with a name chosen by the user are left alone.
+void
+key_store_state::rename_old_key_files()
+{
+  for (map<key_id, system_path>::const_iterator i = files_read.begin();
+       i != files_read.end(); ++i)
+    {
+      key_map::const_iterator k = keys.find(i->first);
+      if (k == keys.end())
+        continue;
+
+      system_path const & file = i->second;
+      key_name const & name = k->second.first;
+      if (file.basename()() != get_old_key_file_name(name)
+          || !file_exists(file) || !file_holds_only(file, i->first))
+        continue;
+
+      system_path new_file;
+      get_key_file(i->first, name, new_file);
+      try
+        {
+          move_file(file, new_file);
+          P(F("renamed key file '%s' to '%s'") % file % new_file);
+        }
+      catch (recoverable_failure const & e)
+        {
+          // not essential, the key can be used anyway
+          W(F("cannot rename key file '%s': %s") % file % e.what());
+        }
+    }
 }
 
 bool
@@ -387,7 +487,12 @@ key_store_state::put_key_pair(full_key_info const & info)
   maybe_read_key_dir();
   bool newkey = put_key_pair_memory(info);
   if (newkey)
-    write_key(info);
+    {
+      write_key(info);
+      // not while still reading (and converting) the files
+      if (file_being_read.empty())
+        rename_old_key_files();
+    }
   return newkey;
 }
 
