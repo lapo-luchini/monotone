@@ -10,6 +10,7 @@ check(qgrep("^[0-9a-f]{40} rsa-1024 tester@test.net", "stdout"))
 
 -- only the type is colored, and only for strong keys
 check(mtn("ls", "keys", "--colorize"), 0, true, false)
+canonicalize("stdout")
 local out = readfile("stdout")
 check(string.find(out, "%x+ \27%[32m[^ ]*rsa%-4096\27[^ ]* foobar\n") ~= nil)
 check(string.find(out, "\27%[32m[^ ]*rsa%-1024") == nil)
