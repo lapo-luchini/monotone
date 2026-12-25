@@ -537,8 +537,9 @@ project_t::lookup_key_by_name(key_store * const keys,
     }
 
   E(ks_match_by_local_name.size() < 2, origin::user,
-    F("you have %d keys named '%s'") %
-    ks_match_by_local_name.size() % name);
+    F("you have %d keys named '%s', please specify one by its hash:\n%s")
+    % ks_match_by_local_name.size() % name
+    % list_key_pairs(*keys, ks_match_by_local_name));
   if (ks_match_by_local_name.size() == 1)
     {
       id = *ks_match_by_local_name.begin();
@@ -553,8 +554,9 @@ project_t::lookup_key_by_name(key_store * const keys,
       return;
     }
   E(ks_match_by_given_name.size() < 2, origin::user,
-    F("you have %d keys named '%s'") %
-    ks_match_by_local_name.size() % name);
+    F("you have %d keys named '%s', please specify one by its hash:\n%s")
+    % ks_match_by_given_name.size() % name
+    % list_key_pairs(*keys, ks_match_by_given_name));
   if (ks_match_by_given_name.size() == 1)
     {
       id = *ks_match_by_given_name.begin();
@@ -655,6 +657,40 @@ project_t::get_key_identity(lua_hooks & lua,
                             key_identity_info & output) const
 {
   get_key_identity(0, lua, input, output);
+}
+
+void
+project_t::get_own_keys_by_name(key_store & keys,
+                                lua_hooks & lua,
+                                key_name const & name,
+                                set<key_id> & ids) const
+{
+  ids.clear();
+  vector<key_id> all;
+  keys.get_key_ids(all);
+  for (vector<key_id>::const_iterator i = all.begin(); i != all.end(); ++i)
+    {
+      key_identity_info identity;
+      identity.id = *i;
+      complete_key_identity_from_id(keys, lua, identity);
+      if (identity.official_name == name)
+        ids.insert(*i);
+    }
+}
+
+void
+project_t::get_own_key_identity(key_store & keys,
+                                lua_hooks & lua,
+                                external_key_name const & input,
+                                key_identity_info & output) const
+{
+  key_name name = typecast_vocab<key_name>(input);
+  set<key_id> ids;
+  get_own_keys_by_name(keys, lua, name, ids);
+  if (pick_strongest_key(keys, ids, name, output.id))
+    complete_key_identity_from_id(keys, lua, output);
+  else
+    get_key_identity(keys, lua, input, output);
 }
 
 

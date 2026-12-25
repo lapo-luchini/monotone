@@ -68,6 +68,15 @@ CMD(genkey, "genkey", "", CMD_REF(key_and_cert), N_("KEY_NAME"),
     }
 
   keys.create_key_pair(db, name);
+
+  // The other ones are still needed, e.g. to push until the server knows the
+  // new one, so show how to refer to them.
+  project_t project(db);
+  set<key_id> same_name;
+  project.get_own_keys_by_name(keys, app.lua, name, same_name);
+  if (same_name.size() > 1)
+    P(F("you have %d keys named '%s' now:\n%s")
+      % same_name.size() % name % list_key_pairs(keys, same_name));
 }
 
 CMD_AUTOMATE(generate_key, N_("KEY_NAME PASSPHRASE"),

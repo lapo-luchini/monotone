@@ -181,6 +181,18 @@ public:
   void get_key_identity(lua_hooks & lua,
                         external_key_name const & input,
                         key_identity_info & output) const;
+  // The key pairs in the keystore with that (local) name.
+  void get_own_keys_by_name(key_store & keys,
+                            lua_hooks & lua,
+                            key_name const & name,
+                            std::set<key_id> & ids) const;
+  // Like get_key_identity, but for using one of our key pairs: if several of
+  // them have that name, this picks the strongest one. Don't use it to modify
+  // keys, or for keys of others.
+  void get_own_key_identity(key_store & keys,
+                            lua_hooks & lua,
+                            external_key_name const & input,
+                            key_identity_info & output) const;
   branch_name guess_branch(options const & opts,
                            revision_id const & rev) const;
 };

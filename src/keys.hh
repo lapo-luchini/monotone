@@ -10,6 +10,8 @@
 #ifndef __KEYS_HH__
 #define __KEYS_HH__
 
+#include <set>
+
 #include "vocab.hh"
 
 class options;
@@ -83,6 +85,16 @@ get_key_type(rsa_pub_key const & pub, std::string & algo, size_t & bits);
 // BITS is 0 if it can't be decoded.
 std::string
 describe_key_type(rsa_pub_key const & pub, size_t & bits);
+
+// Lists hash and type of the given key pairs, one per line, strongest first.
+std::string
+list_key_pairs(key_store & keys, std::set<key_id> const & ids);
+
+// Picks the strongest of the given key pairs, all named NAME, and tells the
+// user about it. Returns false if there is no single strongest one.
+bool
+pick_strongest_key(key_store & keys, std::set<key_id> const & ids,
+                   key_name const & name, key_id & strongest);
 
 bool
 keys_match(key_name const & id1,

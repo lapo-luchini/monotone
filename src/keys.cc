@@ -8,6 +8,7 @@
 // PURPOSE.
 
 #include "base.hh"
+#include <algorithm>
 #include <cstring>
 
 #include "botan_glue.hh"
@@ -31,6 +32,9 @@
 #include "lexical_cast.hh"
 #include "network/connection_info.hh"
 
+using std::make_pair;
+using std::pair;
+using std::set;
 using std::shared_ptr;
 using std::string;
 using std::vector;
@@ -100,10 +104,27 @@ namespace {
     // Decrypt and cache the key now.
     keys.cache_decrypted_key(chosen_key);
   }
-  bool get_only_key(key_store & keys, key_requiredness_flag key_requiredness, key_id & key)
+  // The key to use if none was specified: the only one, or the strongest one
+  // if all of them have the same name.
+  bool get_default_key(key_store & keys, project_t & project, lua_hooks & lua,
+                       key_requiredness_flag key_requiredness, key_id & key)
   {
     vector<key_id> all_privkeys;
     keys.get_key_ids(all_privkeys);
+
+    if (all_privkeys.size() > 1)
+      {
+        key_identity_info first;
+        first.id = all_privkeys[0];
+        project.complete_key_identity_from_id(keys, lua, first);
+
+        set<key_id> same_name;
+        project.get_own_keys_by_name(keys, lua, first.official_name, same_name);
+        if (same_name.size() == all_privkeys.size()
+            && pick_strongest_key(keys, same_name, first.official_name, key))
+          return true;
+      }
+
     E(key_requiredness == key_optional || !all_privkeys.empty(), origin::user,
       F("you have no private key to make signatures with.\n"
         "Perhaps you need to 'genkey <your email>'"));
@@ -141,7 +162,7 @@ get_user_key(options const & opts, lua_hooks & lua,
       if (!opts.key().empty())
         {
           key_identity_info identity;
-          project.get_key_identity(keys, lua, opts.key, identity);
+          project.get_own_key_identity(keys, lua, opts.key, identity);
           key = identity.id;
         }
       else
@@ -155,7 +176,7 @@ get_user_key(options const & opts, lua_hooks & lua,
     ; // the lua hook sets the key
   else
     {
-      get_only_key(keys, key_required, key);
+      get_default_key(keys, project, lua, key_required, key);
     }
 
   if (cache == cache_enable)
@@ -184,7 +205,7 @@ cache_netsync_key(options const & opts,
       // maybe they specifically requested no key ("--key ''")
       if (!opts.key().empty())
         {
-          project.get_key_identity(keys, lua, opts.key, identity);
+          project.get_own_key_identity(keys, lua, opts.key, identity);
           key = identity.id;
           found_key = true;
         }
@@ -205,7 +226,7 @@ cache_netsync_key(options const & opts,
     }
   else
     {
-      found_key = get_only_key(keys, key_requiredness, key);
+      found_key = get_default_key(keys, project, lua, key_requiredness, key);
     }
 
   if (found_key)
@@ -261,6 +282,58 @@ describe_key_type(rsa_pub_key const & pub, size_t & bits)
       return _("invalid");
     }
   return algo + "-" + lexical_cast<string>(bits);
+}
+
+typedef pair<size_t, pair<key_id, string> > key_strength; // bits, id, type
+
+static vector<key_strength>
+sort_by_strength(key_store & keys, set<key_id> const & ids)
+{
+  vector<key_strength> sorted;
+  for (set<key_id>::const_iterator i = ids.begin(); i != ids.end(); ++i)
+    {
+      keypair kp;
+      keys.get_key_pair(*i, kp);
+      size_t bits;
+      string type = describe_key_type(kp.pub, bits);
+      sorted.push_back(make_pair(bits, make_pair(*i, type)));
+    }
+  // this only compares sizes, as all keys are RSA so far
+  std::sort(sorted.rbegin(), sorted.rend());
+  return sorted;
+}
+
+string
+list_key_pairs(key_store & keys, set<key_id> const & ids)
+{
+  string out;
+  vector<key_strength> sorted = sort_by_strength(keys, ids);
+  for (vector<key_strength>::const_iterator i = sorted.begin();
+       i != sorted.end(); ++i)
+    {
+      if (!out.empty())
+        out += "\n";
+      out += "  " + encode_hexenc(i->second.first.inner()(), origin::internal)
+        + " " + i->second.second;
+    }
+  return out;
+}
+
+bool
+pick_strongest_key(key_store & keys, set<key_id> const & ids,
+                   key_name const & name, key_id & strongest)
+{
+  vector<key_strength> sorted = sort_by_strength(keys, ids);
+  if (sorted.size() < 2 || sorted[0].first == sorted[1].first)
+    return false;
+  strongest = sorted[0].second.first;
+
+  // some commands look up their key several times
+  static set<key_id> announced;
+  if (announced.insert(strongest).second)
+    P(F("using key %s (%s), the strongest of your %d keys named '%s'")
+      % strongest % sorted[0].second.second % sorted.size() % name);
+  return true;
 }
 
 // helper to compare if two keys have the same hash
