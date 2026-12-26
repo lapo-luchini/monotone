@@ -936,7 +936,7 @@ struct head_state
   bool is_parent;
 
   head_state()
-    : is_divergent(true)
+    : distance(0), is_suspended(false), is_divergent(true), is_parent(false)
   { }
 };
 
