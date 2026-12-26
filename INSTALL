@@ -6,8 +6,7 @@ building and installation process for monotone
   * hardware prerequisites:
 
     - C++ compilers consume a lot of memory building monotone, due to
-      monotone's liberal use of C++ features. It may be possible to
-      build on a system with 128mb of memory, but not pleasant.
+      monotone's liberal use of C++ features.
 
   * software prerequisites:
 
@@ -64,11 +63,13 @@ building and installation process for monotone
         on NetBSD:
 
            install the following packages:
-             autoconf automake boost-headers botan gmake gcc48
-             libiconv libidn lua pcre2 sqlite3
+             autoconf automake boost-headers botan3 gmake gtexinfo
+             libiconv libidn lua pcre2 pkg-config sqlite3
 
-           and make sure to actually use gcc-4.8 with a proper CXX
-           definition, for example: CXX=/usr/pkg/gcc48/bin/g++
+           The compiler doesn't search /usr/pkg by default, so use:
+             ./configure CPPFLAGS="-I/usr/pkg/include"
+
+           and then build with "gmake".
 
         on Gentoo:
 
@@ -248,8 +249,7 @@ building and installation process for monotone
     failure of some of the tests!
     Also, make sure your testing process has enough memory.  Experience
     has shown that some tests may fail "mysteriously" when there is too
-    little memory.  A possible hint is that 128MB was too little on
-    FreeBSD 6 on x86 while 256MB was enough.
+    little memory.
 
     You might also like to try fetching monotone's sources from our
     monotone server. this process will transfer the complete development
